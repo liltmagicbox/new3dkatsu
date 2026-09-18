@@ -1,0 +1,29 @@
+{
+ "name": "shirt",
+ "pieces": [
+  {
+   "type": "tube",
+   "bone": "spine",
+   "ease": 0.03,
+   "square": 0.3
+  },
+  {
+   "type": "tube",
+   "bone": "arm.L",
+   "start": -0.05,
+   "ease": 0.03
+  },
+  {
+   "type": "tube",
+   "bone": "arm.R",
+   "start": -0.05,
+   "ease": 0.03
+  },
+  {
+   "type": "tube",
+   "bone": "neck",
+   "end": 0.5,
+   "ease": 0.015
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "name": "shirt+pants",
+ "pieces": [
+  {
+   "type": "tube",
+   "bone": "spine",
+   "start": 0.05,
+   "ease": 0.03
+  },
+  {
+   "type": "tube",
+   "bone": "arm.L",
+   "start": -0.05,
+   "end": 0.35,
+   "ease": 0.03
+  },
+  {
+   "type": "tube",
+   "bone": "arm.R",
+   "start": -0.05,
+   "end": 0.35,
+   "ease": 0.03
+  },
+  {
+   "type": "tube",
+   "bone": "spine",
+   "start": -0.1,
+   "end": 0.3,
+   "color": [
+    0.3,
+    0.35,
+    0.7
+   ]
+  },
+  {
+   "type": "tube",
+   "bone": "leg.L",
+   "color": [
+    0.3,
+    0.35,
+    0.7
+   ]
+  },
+  {
+   "type": "tube",
+   "bone": "leg.R",
+   "color": [
+    0.3,
+    0.35,
+    0.7
+   ]
+  }
+ ]
+}

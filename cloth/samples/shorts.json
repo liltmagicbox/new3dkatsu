@@ -1,0 +1,36 @@
+{
+ "name": "pants",
+ "pieces": [
+  {
+   "type": "tube",
+   "bone": "spine",
+   "start": -0.1,
+   "end": 0.3,
+   "color": [
+    0.3,
+    0.35,
+    0.7
+   ]
+  },
+  {
+   "type": "tube",
+   "bone": "leg.L",
+   "end": 0.45,
+   "color": [
+    0.3,
+    0.35,
+    0.7
+   ]
+  },
+  {
+   "type": "tube",
+   "bone": "leg.R",
+   "end": 0.45,
+   "color": [
+    0.3,
+    0.35,
+    0.7
+   ]
+  }
+ ]
+}
