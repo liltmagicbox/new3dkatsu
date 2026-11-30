@@ -9,8 +9,10 @@ class Clock:
         "advance. if an audio source is attached and playing, follow its play position (no drift)."
         now = time.perf_counter(); dt = now - s._wall; s._wall = now
         if s.playing:
+            s.t += dt * s.speed
             pos = s.source.position() if s.source else None
-            s.t = pos if pos is not None else s.t + dt * s.speed
+            if pos is not None:   # audio offset updates in mixer-sized steps -> follow it softly (PLL), snap if far off
+                err = pos - s.t; s.t = pos if abs(err) > 0.15 else s.t + err * 0.1
         return dt
     def seek(s, t): s.t = max(0.0, t); s.source and s.source.seek(s.t)
     def toggle(s): s.playing = not s.playing; s.source and s.source.pause(not s.playing)

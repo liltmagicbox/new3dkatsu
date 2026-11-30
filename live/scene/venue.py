@@ -64,7 +64,7 @@ class Venue:
         a = np.linspace(0, 2 * np.pi, 49, dtype=f32); p = np.stack([np.cos(a) * ce['r'], np.full_like(a, h), ce['z'] + np.sin(a) * ce['r']], -1)
         s.strips = np.concatenate([s.strips, rods(p[:-1] - [0, e, 0], p[1:] - [0, e, 0], 0.04)])
         s.strip_kind = np.r_[np.zeros(3, np.int32), np.ones(48, np.int32)]
-        s.add('box', s.strips[:3], 'led_strip', np.repeat(tint, 3, 0)); s.add('cyl', s.strips[3:], 'led_strip', np.repeat(tint, 48, 0))
+        # strips are drawn by stagefx.py (dynamic color per cue)
         # barricades: front + along runway + around center stage
         bz, bh, g = 1.8, 1.15, 1.8
         s.add('box', boxes([[-w / 2, 0, bz], [-rw['w'] / 2 - g - 0.05, 0, bz], [rw['w'] / 2 + g, 0, bz]], [[-rw['w'] / 2 - g, bh, bz + 0.08], [-rw['w'] / 2 - g, bh, ce['z'] - ce['r'] - 1.2], [rw['w'] / 2 + g + 0.05, bh, ce['z'] - ce['r'] - 1.2]]), 'barricade')
@@ -103,7 +103,7 @@ class Venue:
         s.screen_quads = np.array(s.screen_quads)
         frame = s.screen_quads.copy(); frame[:, :3, :3] *= [[[1.03, 1.05, 0.3]]]; frame[:, :3, 3] -= frame[:, :3, 2] / np.linalg.norm(frame[:, :3, 2], axis=-1, keepdims=True) * 0.2
         s.add('box', frame, 'black_metal')
-        s.add('quad', s.screen_quads, 'screen', np.array([[0.05, 0.08, 0.2, 1.0]] * 3, f32))   # placeholder until screen.py (M6) draws content
+        s.add('quad', s.screen_quads, 'screen', np.array([[0.004, 0.006, 0.015, 1.0]] * 3, f32))   # placeholder until screen.py (M6) draws content
         # back wall behind the stage, black drape
         s.add('box', boxes([[-c['stage']['w'] / 2 - 4, 0, sc['z'] - 0.6]], [[c['stage']['w'] / 2 + 4, 20, sc['z'] - 0.4]]), 'wall')
 
@@ -124,7 +124,7 @@ class Venue:
                 h0 = base - 0.2
                 s.add('box', boxes([[-X - off - 0.3, h0 - 1.4, z0], [X + off, h0 - 1.4, z0], [-X - off, h0 - 1.4, BZ + off - 0.3]], [[-X - off, h0, z1], [X + off + 0.3, h0, z1], [X + off, h0, BZ + off]]), 'black_metal')
                 s.ribbons = boxes([[-X - off + 0.02, h0 - 1.1, z0], [X + off - 0.04, h0 - 1.1, z0], [-X - off, h0 - 1.1, BZ + off - 0.04]], [[-X - off + 0.04, h0 - 0.5, z1], [X + off - 0.02, h0 - 0.5, z1], [X + off, h0 - 0.5, BZ + off - 0.02]])
-                s.add('box', s.ribbons, 'ribbon_board', np.array([[0.2, 0.25, 0.8, 1]] * 3, f32))
+                # ribbons drawn by stagefx.py
         s.add('box', boxes(np.concatenate(step_lo), np.concatenate(step_hi)), 'stand_step')
         s.stand_seats = np.concatenate(seat_groups)
         n = len(s.stand_seats); s.add('box', trs(s.stand_seats + [0, 0.22, 0], None, [0.5, 0.44, 0.45]), 'seat')
