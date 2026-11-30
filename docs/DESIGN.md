@@ -37,7 +37,7 @@
 | M5 | ✅ | `docs/shots/m5_performers.png`, `m5_runway.png` |
 | M6 | ✅ | `docs/shots/m6_imag.png`, `m6_screens_stand.png` |
 | M7 | ✅ | `docs/shots/m7_confetti_front.png`, `m7_confetti_lasers.png` |
-| M8 | ✅ (일부) | 좌석 9개, 시선/줌, SSR, 좌석별 노출. 남은 것: 그림자, 자동노출 |
+| M8 | ✅ | 좌석 9개, 시선/줌, SSR, 좌석별 노출, 팔로우 스팟 그림자. 남은 것: 자동노출 |
 | M9 | ✅ | 좌석별 음량/밸런스 차이 측정 (learn/04) |
 | M10 | ✅ (정적) | glTF 리더/라이터, props, 멤버 모델 교체. 남은 것: GPU 스키닝·애니메이션 |
 

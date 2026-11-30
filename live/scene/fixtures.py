@@ -92,6 +92,7 @@ class Fixtures:
         L = np.zeros(s.n, LIGHT); L['pos'][:, :3] = s.pivot + s.dir * 0.3; L['pos'][:, 3] = 90
         L['dir'][:, :3] = s.dir; L['dir'][:, 3] = 1; L['col'][:, :3] = s.col * s.inten[:, None]; L['col'][:, 3] = s.vis
         L['cone'][:, 0], L['cone'][:, 1], L['cone'][:, 2] = np.cos(s.half_out), np.cos(s.half_in), s.lens
+        if getattr(s, 'shadow_layers', None) is not None: L['cone'][s.shadow_idx, 3] = s.shadow_layers + 1   # follow spots cast shadows
         return L[s.inten > 1e-3]
 
     def opaque(s, r):

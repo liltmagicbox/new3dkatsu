@@ -28,11 +28,11 @@ class Renderer:
         s.ring = Ring(24 << 20)
         s.prog = {'mesh': Program('mesh.vert', 'mesh.frag'), 'down': Program('fullscreen.vert', 'bloom_down.frag'),
                   'up': Program('fullscreen.vert', 'bloom_up.frag'), 'tone': Program('fullscreen.vert', 'tonemap.frag'),
-                  'ssr': Program('fullscreen.vert', 'ssr.frag'), 'add': Program('fullscreen.vert', 'add_tex.frag')}
+                  'ssr': Program('fullscreen.vert', 'ssr.frag'), 'shadow': Program('shadow.vert', 'shadow.frag'), 'add': Program('fullscreen.vert', 'add_tex.frag')}
         s.resize(w, h)
         s.exposure, s.bloom_mix, s.bloom_threshold = 1.0, 0.06, 0.0
         s.haze = [1.0, 0.55, 1.0]   # density, anisotropy g, ambient scatter strength
-        s.frame_no = 0; s.stats = {}
+        s.frame_no = 0; s.stats = {}; s.depth_only = None   # set to a Program -> draw_* render depth only (shadow pass)
 
     def build(s):
         "after all meshes are added"
@@ -121,7 +121,7 @@ class Renderer:
         px = np.zeros((s.h, s.w, 4), np.uint8); glGetTextureImage(s.ldr.id, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.nbytes, px)
         return px[::-1, :, :3].copy()
 
-    def draw_static(s, batch): s.prog['mesh'].use(); batch.draw()
+    def draw_static(s, batch): (s.depth_only or s.prog['mesh']).use(); batch.draw()
     def draw_dynamic(s, groups):
         from live.render.batch import draw_dynamic
-        s.prog['mesh'].use(); draw_dynamic(s.pool, s.ring, groups)
+        (s.depth_only or s.prog['mesh']).use(); draw_dynamic(s.pool, s.ring, groups)
