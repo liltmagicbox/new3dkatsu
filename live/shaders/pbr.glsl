@@ -1,0 +1,32 @@
+// Cook-Torrance GGX. https://google.github.io/filament/Filament.html (same formulas)
+float D_GGX(float NoH, float a) { float a2 = a * a; float f = (NoH * a2 - NoH) * NoH + 1.; return a2 / (PI * f * f); }
+float V_Smith(float NoV, float NoL, float a) { float a2 = a * a;
+    return 0.5 / (NoL * sqrt(NoV * NoV * (1. - a2) + a2) + NoV * sqrt(NoL * NoL * (1. - a2) + a2) + 1e-5); }
+vec3 F_Schlick(float VoH, vec3 f0) { return f0 + (1. - f0) * pow(1. - VoH, 5.); }
+
+// radiance arriving at p from light i (already includes falloff + cone), returns L dir in l
+vec3 light_in(int i, vec3 p, out vec3 l) {
+    Light L = lights[i]; vec3 d = L.pos.xyz - p; float d2 = dot(d, d); l = d * inversesqrt(d2);
+    float win = clamp(1. - pow(d2 / (L.pos.w * L.pos.w), 2.), 0., 1.);
+    float att = win * win / (d2 + L.cone.z * L.cone.z);
+    if (L.dir.w > 0.5) att *= smoothstep(L.cone.x, L.cone.y, dot(-l, L.dir.xyz));
+    return L.col.rgb * att;
+}
+
+vec3 shade(vec3 p, vec3 n, vec3 v, vec3 albedo, float metal, float rough) {
+    float a = max(rough * rough, 0.002); vec3 f0 = mix(vec3(0.04), albedo, metal); float NoV = max(dot(n, v), 1e-4);
+    vec3 acc = vec3(0); int N = int(misc.y);
+    for (int i = 0; i < N; i++) {
+        vec3 l; vec3 E = light_in(i, p, l); float NoL = dot(n, l); if (NoL <= 0. || dot(E, E) < 1e-10) continue;
+        vec3 h = normalize(l + v); float NoH = max(dot(n, h), 0.), VoH = max(dot(v, h), 0.);
+        vec3 F = F_Schlick(VoH, f0); vec3 spec = D_GGX(NoH, a) * V_Smith(NoV, NoL, a) * F;
+        vec3 diff = (1. - F) * (1. - metal) * albedo / PI;
+        acc += (diff + spec) * E * NoL;
+    }
+    // haze-scattered light lifts everything a little (hemispherical-ish)
+    acc += albedo * (1. - metal) * amb.rgb * haze.z * (0.6 + 0.4 * n.y);
+    // LED screen spill: a few fat point lights carrying the screen's mean color
+    for (int k = 0; k < 4; k++) { vec3 d = spill_pos[k].xyz - p; float d2 = dot(d, d); vec3 l = d * inversesqrt(d2);
+        acc += albedo * (1. - metal) / PI * spill_col[k].rgb * max(dot(n, l), 0.) / (d2 + spill_pos[k].w); }
+    return acc;
+}
