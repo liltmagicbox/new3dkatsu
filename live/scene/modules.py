@@ -5,4 +5,5 @@ def create(r, show):
     from live.scene.stagefx import StageFx; mods.append(StageFx(show))
     from live.scene.performers import Performers; mods.append(Performers(show))
     from live.scene.audience import Audience; mods.append(Audience(show))
+    from live.scene.screen import Screen; mods.append(Screen(show))
     return mods

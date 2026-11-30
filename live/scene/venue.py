@@ -103,7 +103,6 @@ class Venue:
         s.screen_quads = np.array(s.screen_quads)
         frame = s.screen_quads.copy(); frame[:, :3, :3] *= [[[1.03, 1.05, 0.3]]]; frame[:, :3, 3] -= frame[:, :3, 2] / np.linalg.norm(frame[:, :3, 2], axis=-1, keepdims=True) * 0.2
         s.add('box', frame, 'black_metal')
-        s.add('quad', s.screen_quads, 'screen', np.array([[0.004, 0.006, 0.015, 1.0]] * 3, f32))   # placeholder until screen.py (M6) draws content
         # back wall behind the stage, black drape
         s.add('box', boxes([[-c['stage']['w'] / 2 - 4, 0, sc['z'] - 0.6]], [[c['stage']['w'] / 2 + 4, 20, sc['z'] - 0.4]]), 'wall')
 

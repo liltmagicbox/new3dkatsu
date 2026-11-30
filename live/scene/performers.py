@@ -30,6 +30,11 @@ PARTS = [
     _p('sphere', 'head', (0, 0.105, 0.005), (0.1, 0.115, 0.105), 'skin', 'skin'),
     _p('sphere', 'head', (0, 0.125, -0.012), (0.112, 0.118, 0.112), 'hair', 'hair'),   # hair cap
     _p('capsule', 'head', (0, 0.02, -0.07), (0.2, 0.12, 0.08), 'hair', 'hair'),        # back hair
+    _p('sphere', 'head', (0, 0.185, 0.04), (0.098, 0.055, 0.075), 'hair', 'hair'),     # bangs
+    _p('sphere', 'head', (0.036, 0.105, 0.094), (0.019, 0.027, 0.01), 'black_metal', 'eye'),   # eyes (read on IMAG)
+    _p('sphere', 'head', (-0.036, 0.105, 0.094), (0.019, 0.027, 0.01), 'black_metal', 'eye'),
+    _p('sphere', 'head', (0.05, 0.08, 0.088), (0.02, 0.01, 0.01), 'skin', 'blush'),
+    _p('sphere', 'head', (-0.05, 0.08, 0.088), (0.02, 0.01, 0.01), 'skin', 'blush'),
     _p('capsule', 'l_up', (0, -0.13, 0), (0.075, 0.1, 0.075), 'skin', 'skin'),
     _p('capsule', 'r_up', (0, -0.13, 0), (0.075, 0.1, 0.075), 'skin', 'skin'),
     _p('capsule', 'l_fore', (0, -0.12, 0), (0.066, 0.1, 0.066), 'costume', 'white'),  # gloves
@@ -171,7 +176,8 @@ class Performers:
         s.part_perf = np.array([p for p, _ in rows]); s.part_bone = np.array([pt[1] for _, pt in rows])
         s.part_local = np.stack([trs([pt[2]], rz([pt[6][2]]) @ rx([pt[6][0]]), [pt[3]])[0] for _, pt in rows])
         white, boots = np.array([0.9, 0.9, 0.92], f32), np.array([0.95, 0.95, 0.97], f32)
-        tint = np.array([{'costume': s.color[p], 'white': white, 'skin': np.ones(3, f32), 'hair': s.hair[p], 'boots': boots}[pt[5]] for p, pt in rows], f32)
+        tint = np.array([{'costume': s.color[p], 'white': white, 'skin': np.ones(3, f32), 'hair': s.hair[p], 'boots': boots, 'eye': s.color[p] * 0.5 + 0.1,
+                          'blush': np.array([1.0, 0.55, 0.6], f32)}[pt[5]] for p, pt in rows], f32)
         s.part_tint = np.concatenate([tint, np.ones((len(rows), 1), f32)], 1)
         s.part_groups = {}
         for i, (_, pt) in enumerate(rows): s.part_groups.setdefault((pt[0], ID[pt[4]]), []).append(i)

@@ -11,6 +11,12 @@ from live.render.structs import FRAME, LIGHT, B_FRAME, B_MAT, B_LIGHT
 
 BLOOM_LEVELS = 6
 
+class Target:
+    "an HDR view: color + depth, plus a color-only fbo for volumes (they sample this depth)"
+    def __init__(s, w, h):
+        s.w, s.h = w, h; s.hdr = Tex(w, h, GL_RGBA16F); s.dep = Tex(w, h, GL_DEPTH_COMPONENT32F, filt=GL_NEAREST)
+        s.fbo = Fbo([s.hdr], s.dep); s.nodepth = Fbo([s.hdr])
+
 class Renderer:
     def __init__(s, w, h):
         glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE)   # reverse-Z with full float precision
@@ -31,43 +37,54 @@ class Renderer:
 
     def resize(s, w, h):
         s.w, s.h = w, h
-        s.hdr = Tex(w, h, GL_RGBA16F); s.dep = Tex(w, h, GL_DEPTH_COMPONENT32F, filt=GL_NEAREST); s.main = Fbo([s.hdr], s.dep)
-        s.main_nodepth = Fbo([s.hdr])   # volumes read the depth texture -> it must not be attached (feedback loop)
+        s.target = Target(w, h); s.hdr, s.dep = s.target.hdr, s.target.dep
         s.bloom = Tex(w // 2, h // 2, GL_RGBA16F, levels=BLOOM_LEVELS, mipfilt=GL_LINEAR_MIPMAP_NEAREST); s.bfbo = [Fbo([s.bloom], level=l) for l in range(BLOOM_LEVELS)]
         s.ldr = Tex(w, h, GL_RGBA8); s.out = Fbo([s.ldr])
 
     def programs(s): return list(s.prog.values())
 
-    def frame_data(s, cam, t, beat, lights, amb, spill=None):
-        V, P, eye = cam.matrices(s.w / s.h, t); VP = P @ V
+    def frame_data(s, cam, t, beat, lights, amb, spill=None, size=None):
+        w, h = size or (s.w, s.h); V, P, eye = cam.matrices(w / h, t); VP = P @ V
         f = np.zeros(1, FRAME)
         f['view'], f['proj'], f['vp'], f['ivp'] = gpu_mat(V), gpu_mat(P), gpu_mat(VP), gpu_mat(np.linalg.inv(VP))
-        f['cam'] = (*eye, t); f['beat'] = beat; f['res'] = (s.w, s.h, 1 / s.w, 1 / s.h)
+        f['cam'] = (*eye, t); f['beat'] = beat; f['res'] = (w, h, 1 / w, 1 / h)
         f['haze'] = (s.haze[0], s.haze[1], s.haze[2], s.exposure); f['misc'] = (cam.near, len(lights), 0, s.frame_no); f['amb'][0, :3] = amb
         if spill is not None: f['spill_pos'], f['spill_col'] = spill
         s.V, s.P, s.VP, s.eye = V, P, VP, eye
         return f
 
     def render(s, scene, cam, t, beat):
-        "scene: object with .lights() .ambient() .prepass(r) .opaque(r) .additive(r) .spill()"
-        s.ring.begin(); s.frame_no += 1
+        "scene: object with .lights() .ambient() .prepass(r) .opaque(r) .volume(r) .additive(r) .spill()"
+        s.ring.begin(); s.frame_no += 1; s.t, s.beat, s.scene = t, beat, scene
         lights = scene.lights(); s.nlights = len(lights)
         if not len(lights): lights = np.zeros(1, LIGHT)
-        s.frame_range = s.ring.push(s.frame_data(cam, t, beat, lights[:s.nlights], scene.ambient(), scene.spill())); s.ring.buf.ubo(B_FRAME, *s.frame_range)
+        s.lights_arr, s.amb, s.spill = lights, scene.ambient(), scene.spill()
         o, n = s.ring.push(lights); s.ring.buf.ssbo(B_LIGHT, o, n)
         scene.materials.ssbo(B_MAT)
-        scene.prepass(s)
-        s.ring.buf.ubo(B_FRAME, *s.frame_range)   # prepass may have bound another camera's frame
-        # ---- main HDR pass
-        s.main.bind(); glClearColor(0, 0, 0, 1); glClearDepth(0.0); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
-        gpu.depth(True, True); gpu.blend(None); glEnable(GL_CULL_FACE)
-        scene.opaque(s)
-        glDisable(GL_CULL_FACE); gpu.blend('add')
-        s.main_nodepth.bind(); gpu.depth(False, False); s.dep.bind(7); scene.volume(s)   # beams: raymarch, clip by depth texture (unit 7)
-        s.main.bind(); gpu.depth(True, False); scene.additive(s)
+        s.view = 'main'; s.frame_range = s.ring.push(s.frame_data(cam, t, beat, lights[:s.nlights], s.amb, s.spill)); s.ring.buf.ubo(B_FRAME, *s.frame_range)
+        scene.prepass(s)   # compute sims, offscreen views (IMAG) ...
+        s.view = 'main'; s.ring.buf.ubo(B_FRAME, *s.frame_range)
+        s.scene_pass(s.target, scene)
         gpu.blend(None); gpu.depth(False, True)
         s.post(t)
         s.ring.end()
+
+    def scene_pass(s, tg, scene):
+        "opaque -> volumes (color-only fbo, depth texture on unit 7) -> additive. used by main + offscreen views"
+        gpu.depth(True, True)   # glClear obeys glDepthMask! (a pass that left it False = depth never cleared)
+        tg.fbo.bind(); glClearColor(0, 0, 0, 1); glClearDepth(0.0); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+        gpu.blend(None); glEnable(GL_CULL_FACE)
+        scene.opaque(s)
+        glDisable(GL_CULL_FACE); gpu.blend('add')
+        tg.nodepth.bind(); gpu.depth(False, False); tg.dep.bind(7); scene.volume(s)
+        tg.fbo.bind(); gpu.depth(True, False); scene.additive(s)
+        gpu.blend(None)
+
+    def render_view(s, tg, cam, name):
+        "render the scene from another camera into target tg (called from a module's prepass)"
+        s.view = name; o, n = s.ring.push(s.frame_data(cam, s.t, s.beat, s.lights_arr[:s.nlights], s.amb, s.spill, (tg.w, tg.h))); s.ring.buf.ubo(B_FRAME, o, n)
+        s.scene_pass(s.target if tg is None else tg, s.scene)
+        s.view = 'main'; s.ring.buf.ubo(B_FRAME, *s.frame_range)
 
     def post(s, t):
         # bloom: hdr -> mip0 (karis+threshold) -> down chain -> up chain (additive)

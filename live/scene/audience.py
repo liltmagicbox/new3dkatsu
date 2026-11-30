@@ -63,10 +63,12 @@ class Audience:
     def prepass(s, r): s.simulate(r)
 
     def opaque(s, r):
+        if r.view != 'main': return   # IMAG camera sits above the crowd
         s.fans.ssbo(B_FAN); s.poses.ssbo(B_POSE); s.body.use()
         cmd = r.pool.cmds([('person', s.n)]); o, _ = r.ring.push(cmd); s.body.set('u_part', 0); draw_indirect(r.pool, r.ring.buf, 1, o)
         cmd = r.pool.cmds([('arm', s.n * 2)]); o, _ = r.ring.push(cmd); s.body.set('u_part', 1); draw_indirect(r.pool, r.ring.buf, 1, o)
     def additive(s, r):
+        if r.view != 'main': return
         s.poses.ssbo(B_POSE); s.pen.use().set('u_bright', s.bright); gpu.empty_vao(); glDrawArraysInstanced(GL_TRIANGLES, 0, 6, s.n * 2)
     def glow(s):
         "rough average penlight color for room ambient"
