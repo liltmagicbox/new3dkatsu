@@ -26,8 +26,10 @@ class World:
     def ambient(s):
         "haze glow color: what the whole room looks like lit by scattered stage light"
         L = s.lights()
-        if not len(L): return np.zeros(3, np.float32)
-        return (L['col'][:, :3] * L['col'][:, 3:4]).sum(0) * 5e-6
+        a = (L['col'][:, :3] * L['col'][:, 3:4]).sum(0) * 5e-6 if len(L) else np.zeros(3, np.float32)
+        for m in s.modules:
+            if hasattr(m, 'glow'): a = a + m.glow() * 0.04   # sea of penlights lifts the room a little
+        return a
     def spill(s):
         for m in s.modules:
             if hasattr(m, 'spill'): return m.spill()
