@@ -25,7 +25,21 @@
 | M9 | 오디오 공간화: PA 스피커 소스, 관객 함성, EFX 리버브 | 좌석 위치에 따라 소리가 달라짐 |
 | M10 | 에셋 파이프라인: glTF(정적+스킨) 로더, 텍스처 | 외부 모델로 출연자 교체 |
 
-**이번 세션(밤샘) 목표: M0–M8 + M9 일부.** M10은 리소스 제공 이후.
+**결과 (2026-12-01 세션):** M0–M10 구현 완료 — 아래 상태 표 참고. 스크린샷 `docs/shots/`, 영상 `docs/video/`, 개념 설명 `docs/learn/`.
+
+| M | 상태 | 확인 방법 |
+|---|---|---|
+| M0 | ✅ | `uv run live`, `python -m live --shot T` |
+| M1 | ✅ | 공연장 3만 인스턴스 = MDI 1회 (`[venue]` 로그) |
+| M2 | ✅ | `docs/shots/m2_beams.png` |
+| M3 | ✅ | `docs/shots/m3_sections.png` (섹션별 조명) |
+| M4 | ✅ | `docs/shots/m4_penlight_sea.png` (1.8만 명, 2.4만 펜라이트) |
+| M5 | ✅ | `docs/shots/m5_performers.png`, `m5_runway.png` |
+| M6 | ✅ | `docs/shots/m6_imag.png`, `m6_screens_stand.png` |
+| M7 | ✅ | `docs/shots/m7_confetti_front.png`, `m7_confetti_lasers.png` |
+| M8 | ✅ (일부) | 좌석 9개, 시선/줌, SSR, 좌석별 노출. 남은 것: 그림자, 자동노출 |
+| M9 | ✅ | 좌석별 음량/밸런스 차이 측정 (learn/04) |
+| M10 | ✅ (정적) | glTF 리더/라이터, props, 멤버 모델 교체. 남은 것: GPU 스키닝·애니메이션 |
 
 ---
 
