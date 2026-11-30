@@ -12,10 +12,12 @@ from live.render.structs import FRAME, LIGHT, B_FRAME, B_MAT, B_LIGHT
 BLOOM_LEVELS = 6
 
 class Target:
-    "an HDR view: color + depth, plus a color-only fbo for volumes (they sample this depth)"
-    def __init__(s, w, h):
+    """an HDR view: color + depth (+ optional surface buffer: normal/roughness/gloss for SSR).
+    fbo: opaque (writes surf)   fbo_add: additive (must not touch surf)   nodepth: volumes (sample the depth texture)"""
+    def __init__(s, w, h, surf=False):
         s.w, s.h = w, h; s.hdr = Tex(w, h, GL_RGBA16F); s.dep = Tex(w, h, GL_DEPTH_COMPONENT32F, filt=GL_NEAREST)
-        s.fbo = Fbo([s.hdr], s.dep); s.nodepth = Fbo([s.hdr])
+        s.surf = Tex(w, h, GL_RGBA8, filt=GL_NEAREST) if surf else None
+        s.fbo = Fbo([s.hdr, s.surf] if surf else [s.hdr], s.dep); s.fbo_add = Fbo([s.hdr], s.dep); s.nodepth = Fbo([s.hdr])
 
 class Renderer:
     def __init__(s, w, h):
@@ -25,7 +27,8 @@ class Renderer:
         s.extra_meshes = []   # scene modules may add meshes before build()
         s.ring = Ring(24 << 20)
         s.prog = {'mesh': Program('mesh.vert', 'mesh.frag'), 'down': Program('fullscreen.vert', 'bloom_down.frag'),
-                  'up': Program('fullscreen.vert', 'bloom_up.frag'), 'tone': Program('fullscreen.vert', 'tonemap.frag')}
+                  'up': Program('fullscreen.vert', 'bloom_up.frag'), 'tone': Program('fullscreen.vert', 'tonemap.frag'),
+                  'ssr': Program('fullscreen.vert', 'ssr.frag'), 'add': Program('fullscreen.vert', 'add_tex.frag')}
         s.resize(w, h)
         s.exposure, s.bloom_mix, s.bloom_threshold = 1.0, 0.06, 0.0
         s.haze = [1.0, 0.55, 1.0]   # density, anisotropy g, ambient scatter strength
@@ -37,7 +40,8 @@ class Renderer:
 
     def resize(s, w, h):
         s.w, s.h = w, h
-        s.target = Target(w, h); s.hdr, s.dep = s.target.hdr, s.target.dep
+        s.target = Target(w, h, surf=True); s.hdr, s.dep = s.target.hdr, s.target.dep
+        s.ssr_tex = Tex(w // 2, h // 2, GL_RGBA16F); s.ssr_fbo = Fbo([s.ssr_tex]); s.ssr_on = True
         s.bloom = Tex(w // 2, h // 2, GL_RGBA16F, levels=BLOOM_LEVELS, mipfilt=GL_LINEAR_MIPMAP_NEAREST); s.bfbo = [Fbo([s.bloom], level=l) for l in range(BLOOM_LEVELS)]
         s.ldr = Tex(w, h, GL_RGBA8); s.out = Fbo([s.ldr])
 
@@ -65,20 +69,26 @@ class Renderer:
         scene.prepass(s)   # compute sims, offscreen views (IMAG) ...
         s.view = 'main'; s.ring.buf.ubo(B_FRAME, *s.frame_range)
         s.scene_pass(s.target, scene)
-        gpu.blend(None); gpu.depth(False, True)
+        gpu.blend(None); gpu.depth(False, False)
+        if s.ssr_on: s.reflections(s.target)
         s.post(t)
         s.ring.end()
 
     def scene_pass(s, tg, scene):
         "opaque -> volumes (color-only fbo, depth texture on unit 7) -> additive. used by main + offscreen views"
         gpu.depth(True, True)   # glClear obeys glDepthMask! (a pass that left it False = depth never cleared)
-        tg.fbo.bind(); glClearColor(0, 0, 0, 1); glClearDepth(0.0); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+        tg.fbo.bind(); glClearColor(0, 0, 0, 0); glClearDepth(0.0); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
         gpu.blend(None); glEnable(GL_CULL_FACE)
         scene.opaque(s)
         glDisable(GL_CULL_FACE); gpu.blend('add')
         tg.nodepth.bind(); gpu.depth(False, False); tg.dep.bind(7); scene.volume(s)
-        tg.fbo.bind(); gpu.depth(True, False); scene.additive(s)
+        tg.fbo_add.bind(); gpu.depth(True, False); scene.additive(s)
         gpu.blend(None)
+
+    def reflections(s, tg):
+        "SSR at half res -> add onto hdr. reads hdr/surf/depth, writes a separate texture (no feedback)"
+        s.ssr_fbo.bind(); tg.hdr.bind(0); tg.surf.bind(2); tg.dep.bind(7); s.prog['ssr'].use(); gpu.fullscreen()
+        tg.nodepth.bind(); gpu.blend('add'); s.ssr_tex.bind(3); s.prog['add'].use(); gpu.fullscreen(); gpu.blend(None)
 
     def render_view(s, tg, cam, name):
         "render the scene from another camera into target tg (called from a module's prepass)"

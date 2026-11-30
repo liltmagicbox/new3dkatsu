@@ -25,3 +25,6 @@ float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f
     return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
 float lin_depth(float d) { return misc.x / max(d, 1e-7); }   // reverse-Z infinite: view distance along -z
 vec3 world_from_depth(vec2 uv, float d) { vec4 p = ivp * vec4(uv * 2. - 1., d, 1.); return p.xyz / p.w; }
+// octahedral normal encoding for the surface buffer (normal in 2 channels)
+vec2 oct_enc(vec3 n) { n /= abs(n.x) + abs(n.y) + abs(n.z); vec2 p = n.z >= 0. ? n.xy : (1. - abs(n.yx)) * sign(n.xy); return p * .5 + .5; }
+vec3 oct_dec(vec2 e) { e = e * 2. - 1.; vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y)); if (n.z < 0.) n.xy = (1. - abs(n.yx)) * sign(n.xy); return normalize(n); }

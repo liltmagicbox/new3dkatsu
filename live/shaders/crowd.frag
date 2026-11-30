@@ -1,7 +1,7 @@
 #include "common.glsl"
 #include "pbr.glsl"
 #include "crowd.glsl"
-in vec3 v_pos; in vec3 v_nrm; in vec3 v_loc; flat in uint v_fan; out vec4 o;
+in vec3 v_pos; in vec3 v_nrm; in vec3 v_loc; flat in uint v_fan; layout(location = 0) out vec4 o; layout(location = 1) out vec4 o_surf;
 void main() {
     Fan f = fans[v_fan]; Pose P = poses[v_fan];
     vec3 n = normalize(v_nrm), v = normalize(cam.xyz - v_pos);
@@ -15,4 +15,5 @@ void main() {
     vec3 hd = P.h0.xyz - v_pos; c += albedo * P.col.rgb * 0.012 * max(dot(n, normalize(hd)), 0.) / (dot(hd, hd) + 0.02) * (arm ? 1. : smoothstep(0.45, 0.8, h));
     float dist = length(cam.xyz - v_pos); float T = exp(-haze.x * 0.007 * dist);
     o = vec4(c * T + amb.rgb * haze.z * (1. - T) * 0.35, 1.);
+    o_surf = vec4(0);
 }

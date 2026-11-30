@@ -1,7 +1,7 @@
 #include "common.glsl"
 #include "pbr.glsl"
 in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in vec3 v_lpos; flat in uint v_inst;
-layout(location = 0) out vec4 o_col;
+layout(location = 0) out vec4 o_col; layout(location = 1) out vec4 o_surf;
 
 // procedural surface detail by material pattern id. keeps "material based" without textures for now.
 void pattern(int id, float prm, vec3 p, inout vec3 albedo, inout float rough, inout vec3 n, inout vec3 emis) {
@@ -25,4 +25,5 @@ void main() {
     vec3 c = shade(v_pos, n, v, albedo, m.pbr.x, rough) + emis;
     float dist = length(cam.xyz - v_pos); float T = exp(-haze.x * 0.007 * dist);   // haze extinction (weak) + in-scatter glow
     o_col = vec4(c * T + amb.rgb * haze.z * (1. - T) * 0.35, 1.);
+    o_surf = vec4(oct_enc(n), rough, (m.pbr.z == 1. || (rough < 0.4 && m.pbr.x < 0.5)) ? 1. : 0.);   // gloss mask: stage deck & glossy dielectrics
 }

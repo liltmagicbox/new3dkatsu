@@ -100,7 +100,8 @@ class Blinders:
         x = np.array([-15, -10.5, -6, 6, 10.5, 15], f32); s.pos = np.stack([x, np.full(6, 11.6), np.full(6, -0.9)], -1); s.level = 0.0
     def update(s, ctx):
         b, cue = ctx.beat[0], ctx.cue; hit = 0.0
-        if cue.get('strobe_on_bar') and (b % 4) < 1.0: hit = np.exp(-(b % 4) * 5)
+        if ctx.cue.section.startswith('chorus') and ctx.cue.sec_bar < 0.5: hit = np.exp(-(b % 4) * 4)   # the drop into the chorus
+        if cue.get('blinder') and (b % 4) < 1.0: hit = np.exp(-(b % 4) * 5)
         if cue.get('confetti') is not None and 0 <= ctx.t - s.show.bar_t(cue['confetti']) < 0.6: hit = 1.0
         s.level = hit
     def opaque(s, r):

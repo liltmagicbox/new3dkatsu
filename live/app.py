@@ -1,7 +1,7 @@
 """entry. `uv run live` (window)  |  `uv run live --shot 42.0 --cam 2 --out out/a.png` (headless still)
 
-keys: 1-6 seat cams, 0 free cam (RMB look, WASDQE, shift), SPACE pause, LEFT/RIGHT seek 5s, [ ] exposure,
-      F5 reload shaders, P screenshot, H haze on/off, ESC quit
+keys: 1-9 seats (RMB drag = look around, wheel = opera glasses zoom), 0 free cam (RMB look + WASDQE, shift fast),
+      SPACE pause, LEFT/RIGHT seek 5s, [ ] exposure, B head sway, H haze, F5 reload shaders, P screenshot, ESC quit
 """
 import argparse, os, time, numpy as np
 from live.window import Window
@@ -45,6 +45,7 @@ def main(argv=None):
     ap.add_argument('--out', default='out/shot.png'); ap.add_argument('--size', default='1280x720'); ap.add_argument('--show', default='demo')
     ap.add_argument('--eye'); ap.add_argument('--target'); ap.add_argument('--fov', type=float)   # free camera override 'x,y,z'
     ap.add_argument('--warmup', type=float, default=3.0); ap.add_argument('--no-audio', action='store_true'); ap.add_argument('--fps', type=float, default=30)
+    ap.add_argument('--frames', type=int, default=0, help='quit after N frames (smoke test)'); ap.add_argument('--start', type=float, default=0.0)
     a = ap.parse_args(argv); size = tuple(int(v) for v in a.size.split('x'))
     headless = a.shot is not None
     win = Window(size, 'live', visible=not headless, vsync=not headless)
@@ -60,20 +61,26 @@ def main(argv=None):
     km['LEFT'] = lambda: clock.seek(clock.t - 5); km['RIGHT'] = lambda: clock.seek(clock.t + 5)
     km['LEFT_BRACKET'] = lambda: setattr(r, 'exposure', r.exposure / 1.2); km['RIGHT_BRACKET'] = lambda: setattr(r, 'exposure', r.exposure * 1.2)
     km['H'] = lambda: r.haze.__setitem__(0, 0.0 if r.haze[0] else 1.0); km['0'] = lambda: free.__setitem__(0, True)
+    km['R'] = lambda: setattr(r, 'ssr_on', not r.ssr_on)
+    km['B'] = lambda: setattr(cam, 'sway', 0.0 if cam.sway else 0.025)
     km['P'] = lambda: (os.makedirs('out', exist_ok=True), save_png(f'out/live_{int(time.time())}.png', r.read_ldr()), print('[shot] saved'))
     for i in range(9): km[str(i + 1)] = (lambda i=i: seat(i))
-    player and player.play()
-    last_check, fps_t, fps_n = 0, time.perf_counter(), 0
-    while win.alive():
+    player and player.play(); a.start and clock.seek(a.start)
+    fps_t, fps_n, frame, cpu = time.perf_counter(), 0, 0, 0.0
+    while win.alive() and not (a.frames and frame >= a.frames):
+        frame += 1; c0 = time.perf_counter()
         dt = clock.tick(); w, h = win.size
-        if free[0] or 'MOUSE_R' in win.held: cam.fly(dt, win.held, win.take_mouse())
+        if free[0]: cam.fly(dt, win.held, win.take_mouse() if 'MOUSE_R' in win.held else (0, 0))
+        elif 'MOUSE_R' in win.held: cam.fly(dt, set(), win.take_mouse())   # seat: turn your head, don't walk
         else: win.take_mouse()
+        if win.scroll: cam.fov = float(np.clip(cam.fov * 0.9 ** win.scroll, 4, 80)); win.scroll = 0   # opera glasses
         step(world, show, clock, dt, cam)
-        r.render(world, cam, clock.t, clock.beat4(show.at(clock.t).energy)); r.present(w, h); win.swap()
+        r.render(world, cam, clock.t, clock.beat4(show.at(clock.t).energy)); cpu += time.perf_counter() - c0; r.present(w, h); win.swap()
         fps_n += 1
         if time.perf_counter() - fps_t > 1.0:
-            win.title(f'live  t={clock.t:6.1f}s  bar={clock.beat / 4:5.1f}  {show.at(clock.t).section}  {fps_n / (time.perf_counter() - fps_t):.0f} fps  lights={r.nlights}')
-            fps_t, fps_n = time.perf_counter(), 0
+            msg = f'live  t={clock.t:6.1f}s  bar={clock.beat / 4:5.1f}  {show.at(clock.t).section}  {fps_n / (time.perf_counter() - fps_t):.0f} fps  cpu {cpu / fps_n * 1000:.1f} ms  lights={r.nlights}'
+            win.title(msg); a.frames and print(msg)
+            fps_t, fps_n, cpu = time.perf_counter(), 0, 0.0
             for p in r.programs() + world_programs(world): p.check()   # hot reload when a .glsl changed
 
 def world_programs(world): return [p for m in world.modules for p in getattr(m, 'programs', lambda: [])()]

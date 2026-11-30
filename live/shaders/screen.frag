@@ -3,7 +3,7 @@
 #include "common.glsl"
 #include "pbr.glsl"
 in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in vec3 v_lpos; flat in uint v_inst;
-layout(location = 0) out vec4 o;
+layout(location = 0) out vec4 o; layout(location = 1) out vec4 o_surf;
 uniform float u_nits = 3.0;
 void main() {
     Inst I = inst[v_inst]; int src = int(I.info.y); vec2 grid = I.tint.xy; float crop = I.tint.z;
@@ -19,4 +19,5 @@ void main() {
     vec3 surf = shade(v_pos, n, v, vec3(0.012), 0., 0.35);
     float dist = length(cam.xyz - v_pos); float T = exp(-haze.x * 0.007 * dist);
     o = vec4((c * mask * u_nits * I.tint.w + surf) * T + amb.rgb * haze.z * (1. - T) * 0.35, 1.);
+    o_surf = vec4(0);
 }
