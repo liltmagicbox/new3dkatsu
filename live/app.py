@@ -28,8 +28,8 @@ def build(size, show_name='demo', audio=True):
     player = None
     if audio:
         try:
-            from live.audio.player import Player
-            player = Player(show); clock.source = player
+            from live.audio.scene import AudioScene
+            player = AudioScene(show, world.venue); clock.source = player
         except Exception as e: print('[audio] off:', e)
     return r, world, show, clock, player
 
@@ -37,8 +37,9 @@ def step(world, show, clock, dt, cam):
     cue = show.at(clock.t); beat = clock.beat4(cue.energy)
     ctx = Ctx(t=clock.t, dt=dt, beat=beat, cue=cue, show=show, eye=cam.eye, cam=cam); world.update(ctx); return ctx
 
-def set_cam(cam, world, i):
+def set_cam(cam, world, i, r=None):
     c = world.venue.cameras[i % len(world.venue.cameras)]; cam.look(c['eye'], c['target'], c['fov']); print('[cam]', i + 1, c['name'])
+    if r is not None: r.exposure = c.get('exposure', 1.0)
 
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument('--shot', type=float, nargs='*'); ap.add_argument('--cam', type=int, default=2)
@@ -50,12 +51,12 @@ def main(argv=None):
     headless = a.shot is not None
     win = Window(size, 'live', visible=not headless, vsync=not headless)
     r, world, show, clock, player = build(size, a.show, audio=not (headless or a.no_audio))
-    cam = Camera(); set_cam(cam, world, a.cam - 1)
+    cam = Camera(); set_cam(cam, world, a.cam - 1, r)
     if a.eye: cam.look([float(v) for v in a.eye.split(',')], [float(v) for v in (a.target or '0,3,0').split(',')], a.fov)
     if headless: return shots(a, r, world, show, clock, cam)
 
     free = [False]
-    def seat(i): free[0] = False; set_cam(cam, world, i)
+    def seat(i): free[0] = False; set_cam(cam, world, i, r)
     km = win.keymap
     km['ESCAPE'] = win.close; km['SPACE'] = clock.toggle; km['F5'] = lambda: [p.check() or p.reload() for p in r.programs() + world_programs(world)]
     km['LEFT'] = lambda: clock.seek(clock.t - 5); km['RIGHT'] = lambda: clock.seek(clock.t + 5)
@@ -74,7 +75,7 @@ def main(argv=None):
         elif 'MOUSE_R' in win.held: cam.fly(dt, set(), win.take_mouse())   # seat: turn your head, don't walk
         else: win.take_mouse()
         if win.scroll: cam.fov = float(np.clip(cam.fov * 0.9 ** win.scroll, 4, 80)); win.scroll = 0   # opera glasses
-        step(world, show, clock, dt, cam)
+        ctx = step(world, show, clock, dt, cam); player and player.update(ctx)
         r.render(world, cam, clock.t, clock.beat4(show.at(clock.t).energy)); cpu += time.perf_counter() - c0; r.present(w, h); win.swap()
         fps_n += 1
         if time.perf_counter() - fps_t > 1.0:

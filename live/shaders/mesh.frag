@@ -24,6 +24,6 @@ void main() {
     pattern(int(m.pbr.z), m.pbr.w, v_pos, albedo, rough, n, emis);
     vec3 c = shade(v_pos, n, v, albedo, m.pbr.x, rough) + emis;
     float dist = length(cam.xyz - v_pos); float T = exp(-haze.x * 0.007 * dist);   // haze extinction (weak) + in-scatter glow
-    o_col = vec4(c * T + amb.rgb * haze.z * (1. - T) * 0.35, 1.);
+    o_col = vec4(c * T + amb.rgb * haze.z * (1. - T) * 0.2, 1.);
     o_surf = vec4(oct_enc(n), rough, (m.pbr.z == 1. || (rough < 0.4 && m.pbr.x < 0.5)) ? 1. : 0.);   // gloss mask: stage deck & glossy dielectrics
 }

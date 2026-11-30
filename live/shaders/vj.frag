@@ -29,7 +29,8 @@ void main() {
         c = pal(floor(q.x * 3.) + floor(q.y * 3.) * 2. + floor(b / 2.)) * (0.25 + 0.5 * smoothstep(0.45, 0.25, edge) + 0.8 * pulse * step(0.42, edge));
         c *= smoothstep(1.8, 0.4, r);
     } else {   // imag composite: camera feed, member color frame, soft bars
-        vec2 iuv = (uv - .5) * 0.94 + .5; c = texture(imag, iuv).rgb * 1.1;
+        vec2 iuv = (uv - .5) * 0.94 + .5; c = texture(imag, iuv).rgb;
+        vec3 fog = textureLod(imag, vec2(.5), 12.).rgb * 0.6; c = max(c - fog, 0.) * 1.6;   // broadcast look: lift the haze veil, more contrast
         float fr = max(abs(uv.x - .5) * 2., abs(uv.y - .5) * 2.); c = mix(c, u_frame * 0.8, smoothstep(0.955, 0.965, fr));
         c += u_frame * 0.25 * smoothstep(0.85, 1.0, fr) * (0.5 + 0.5 * pulse);
     }

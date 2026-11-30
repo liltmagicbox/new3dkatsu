@@ -14,6 +14,6 @@ void main() {
     // own penlight glow on face / upper body (cheap local light)
     vec3 hd = P.h0.xyz - v_pos; c += albedo * P.col.rgb * 0.012 * max(dot(n, normalize(hd)), 0.) / (dot(hd, hd) + 0.02) * (arm ? 1. : smoothstep(0.45, 0.8, h));
     float dist = length(cam.xyz - v_pos); float T = exp(-haze.x * 0.007 * dist);
-    o = vec4(c * T + amb.rgb * haze.z * (1. - T) * 0.35, 1.);
+    o = vec4(c * T + amb.rgb * haze.z * (1. - T) * 0.2, 1.);
     o_surf = vec4(0);
 }

@@ -33,7 +33,7 @@ class Lasers:
             axis = norm(np.array([0, 9, 70], f32) - s.src)[:, None, :]; up = np.array([0, 1, 0], f32); u = norm(np.cross(axis, up)); v = np.cross(u, axis)
             r = 0.16 + 0.05 * np.sin(b * np.pi / 2); d = norm(axis + r * (np.cos(a)[..., None] * u + np.sin(a)[..., None] * v))
         d = d.reshape(-1, 3); a0 = np.repeat(s.src, n, 0); L = 95.0
-        lz = np.zeros(len(d), LASER); lz['a'][:, :3] = a0; lz['b'][:, :3] = a0 + d * L; lz['col'][:, :3] = col * 0.75 * (0.6 + 0.4 * e)
+        lz = np.zeros(len(d), LASER); lz['a'][:, :3] = a0; lz['b'][:, :3] = a0 + d * L; lz['col'][:, :3] = col * 0.5 * (0.6 + 0.4 * e)
         s.beams = lz
     def additive(s, r):
         if s.beams is None: return

@@ -8,6 +8,6 @@ void main() {
     vec3 c = shade(v_pos, n, v, P.info.rgb, u_metal, u_rough);
     c += P.info.rgb * amb.rgb * 2.5 * u_metal;   // metallic tape mirrors the bright room (cheap env)
     float dist = length(cam.xyz - v_pos); float T = exp(-haze.x * 0.007 * dist);
-    o = vec4(c * T + amb.rgb * haze.z * (1. - T) * 0.35, 1.);
+    o = vec4(c * T + amb.rgb * haze.z * (1. - T) * 0.2, 1.);
     o_surf = vec4(0);
 }
