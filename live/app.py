@@ -43,12 +43,14 @@ def set_cam(cam, world, i):
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument('--shot', type=float, nargs='*'); ap.add_argument('--cam', type=int, default=2)
     ap.add_argument('--out', default='out/shot.png'); ap.add_argument('--size', default='1280x720'); ap.add_argument('--show', default='demo')
+    ap.add_argument('--eye'); ap.add_argument('--target'); ap.add_argument('--fov', type=float)   # free camera override 'x,y,z'
     ap.add_argument('--warmup', type=float, default=3.0); ap.add_argument('--no-audio', action='store_true'); ap.add_argument('--fps', type=float, default=30)
     a = ap.parse_args(argv); size = tuple(int(v) for v in a.size.split('x'))
     headless = a.shot is not None
     win = Window(size, 'live', visible=not headless, vsync=not headless)
     r, world, show, clock, player = build(size, a.show, audio=not (headless or a.no_audio))
     cam = Camera(); set_cam(cam, world, a.cam - 1)
+    if a.eye: cam.look([float(v) for v in a.eye.split(',')], [float(v) for v in (a.target or '0,3,0').split(',')], a.fov)
     if headless: return shots(a, r, world, show, clock, cam)
 
     free = [False]

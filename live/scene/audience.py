@@ -11,7 +11,7 @@ FAN = np.dtype([(k, '<f4', 4) for k in ('pos', 'face', 'traits', 'oshi', 'st', '
 POSE = np.dtype([(k, '<f4', 4) for k in ('h0', 't0', 'h1', 't1', 'col', 'body')])
 B_FAN, B_POSE = 6, 8
 STYLE = {'sway': 0, 'beat': 1, 'beat2': 2, 'hold': 3}
-SHIRTS = np.array([hexrgb(c) for c in ('#15151a', '#1c1f2a', '#2a2a2e', '#e8e8e8', '#202a40', '#3a1a28', '#ff6fae', '#5a8cff', '#141414', '#f0d040')], f32)
+SHIRTS = np.array([hexrgb(c) for c in ('#15151a', '#1c1f2a', '#2a2a2e', '#8a8a8e', '#202a40', '#3a1a28', '#b05078', '#40609a', '#141414', '#a08a30')], f32)
 SHIRT_P = np.array([18, 14, 12, 8, 10, 6, 6, 5, 16, 3], f32)
 
 class Audience:
