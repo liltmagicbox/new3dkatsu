@@ -39,3 +39,7 @@ class World:
     def volume(s, r): s.each('volume', r)
     def additive(s, r): s.each('additive', r)
     def sim_only(s, r, ctx): s.each('simulate', r, ctx)
+    def history(s, t):
+        "earliest start time any module needs to look right at t (e.g. confetti in the air)"
+        hs = [m.history(t) for m in s.modules if hasattr(m, 'history')]; hs = [h for h in hs if h is not None]
+        return min(hs) if hs else None

@@ -10,6 +10,7 @@ class State:
     "what the show looks like at time t"
     def __init__(s, **k): s.__dict__.update(k)
     def get(s, k, d=None): return s.cue.get(k, d)
+    def __getitem__(s, k): return s.cue[k]
 
 class Show:
     def __init__(s, name='demo'):

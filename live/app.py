@@ -83,7 +83,7 @@ def shots(a, r, world, show, clock, cam):
     os.makedirs(os.path.dirname(a.out) or '.', exist_ok=True)
     times = a.shot or [30.0]
     for k, t in enumerate(times):
-        dt = 1 / a.fps; clock.seek(max(0.0, t - a.warmup)); clock.playing = False
+        dt = 1 / a.fps; h = world.history(t); clock.seek(max(0.0, min(t - a.warmup, h if h is not None else t))); clock.playing = False
         t0 = time.perf_counter()
         while clock.t < t - 1e-6:
             clock.t = min(t, clock.t + dt); ctx = step(world, show, clock, dt, cam)

@@ -38,11 +38,12 @@
     {"bar": 58, "light": "focus_center", "palette": ["#ffffff"], "penstyle": "hold"},
     {"bar": 60, "light": "searching", "palette": ["#203cff"], "speed": 0.2, "dim": 0.35, "wash": "#101840", "wash_dim": 0.15, "penlight": "#ffffff", "penstyle": "sway", "screen": "imag", "haze": 1.6, "strip": "#ffffff"},
     {"bar": 64, "light": "fan", "palette": ["#ff2a80", "#ffd23d", "#40a0ff", "#33e07a", "#b04dff"], "speed": 1.0, "dim": 1.0, "wash": "#ff4fa0", "wash_dim": 1.0,
-                "penlight": "rainbow", "penstyle": "beat", "laser": "fan", "laser_color": "#ff2060", "confetti": 64, "strobe_on_bar": true, "haze": 1.2, "strip": "members"},
+                "penlight": "rainbow", "penstyle": "beat", "laser": "fan", "laser_color": "#ff2060", "confetti": 64, "sparks": true, "strobe_on_bar": true, "haze": 1.2, "strip": "members"},
+    {"bar": 66, "sparks": false},
     {"bar": 72, "light": "crossfan", "laser": "tunnel", "laser_color": "#30ff70", "penlight": "oshi"},
     {"bar": 80, "light": "fan_up", "palette": "members", "speed": 0.6, "laser": null, "strobe_on_bar": false, "penstyle": "beat2", "screen": "vj:title"},
-    {"bar": 83, "light": "focus_center", "palette": ["#ffffff"], "penstyle": "hold", "confetti": 83, "dim": 1.0},
-    {"bar": 85, "light": "searching", "dim": 0.2, "wash_dim": 0.1, "speed": 0.15, "penstyle": "sway", "screen": "vj:stars"}
+    {"bar": 83, "light": "focus_center", "palette": ["#ffffff"], "penstyle": "hold", "confetti": 83, "sparks": true, "dim": 1.0},
+    {"bar": 85, "sparks": false, "light": "searching", "dim": 0.2, "wash_dim": 0.1, "speed": 0.15, "penstyle": "sway", "screen": "vj:stars"}
   ],
   "formations": [
     {"bar": 0,  "pos": [[-6, -9.5], [-3, -9.5], [0, -9.5], [3, -9.5], [6, -9.5]], "y_riser": true},
