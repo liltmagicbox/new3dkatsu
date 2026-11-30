@@ -34,10 +34,17 @@ TABLE = {
 }
 NAMES = list(TABLE); ID = {k: i for i, k in enumerate(NAMES)}
 
+def register(name, base, metal, rough, emis=(0, 0, 0), es=0.0, pattern=0):
+    "add a material at runtime (glTF assets). base/emis: hex string or linear rgb. -> id. call before World.finalize()"
+    if name not in ID: ID[name] = len(NAMES); NAMES.append(name)
+    TABLE[name] = (base, metal, rough, emis, es, pattern); return ID[name]
+
+def _rgb(c): return hexrgb(c) if isinstance(c, str) else np.asarray(c, np.float32)[:3]
+
 def build():
     m = np.zeros(len(NAMES), MAT)
     for i, k in enumerate(NAMES):
         base, metal, rough, emis, es, pat = TABLE[k]
-        m[i]['base'][:3], m[i]['emis'][:3], m[i]['emis'][3], m[i]['pbr'] = hexrgb(base), hexrgb(emis), es, (metal, rough, pat, 0)
+        m[i]['base'][:3], m[i]['emis'][:3], m[i]['emis'][3], m[i]['pbr'] = _rgb(base), _rgb(emis), es, (metal, rough, pat, 0)
         m[i]['base'][3] = 1
     return Buffer(m)

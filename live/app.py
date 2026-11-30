@@ -23,7 +23,7 @@ def build(size, show_name='demo', audio=True):
     mods = modules.create(r, show)
     world = World(r, mods)
     for m in mods: getattr(m, 'init', lambda *a: None)(world, r)
-    r.build()
+    world.finalize(); r.build()
     clock = Clock(show.bpm, show.offset)
     player = None
     if audio:

@@ -1,0 +1,7 @@
+{
+  "_doc": "glTF/GLB props. file is relative to live/data. height (m) rescales the model, otherwise scale. yaw in degrees. fetch free samples: python -m live.tools.fetch_samples",
+  "props": [
+    {"file": "assets/DamagedHelmet.glb", "pos": [-12.5, 1.5, -3.0], "yaw": 25, "height": 1.2, "enabled": false},
+    {"file": "assets/Fox.glb", "pos": [12.5, 1.5, -3.0], "yaw": -30, "height": 0.9, "enabled": false}
+  ]
+}

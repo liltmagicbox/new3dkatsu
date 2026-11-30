@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 live/data/*.wav
 /out/
+live/data/assets/

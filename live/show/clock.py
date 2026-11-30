@@ -1,4 +1,4 @@
-"music clock. t (s) -> beat/bar/phase. audio position is the master when playing (see audio/player.py)."
+"music clock. t (s) -> beat/bar/phase. audio position is the master when playing (see audio/scene.py)."
 import time, numpy as np
 
 class Clock:

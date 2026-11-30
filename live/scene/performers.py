@@ -3,7 +3,7 @@ dance = move library (vectorized over performers) -> bone euler angles -> smooth
 blocking (動線) = formations in the show json, eased; walking is detected from speed and blended in.
 later (M10): replace parts with a skinned glTF/VRM, keep the skeleton + moves.
 """
-import numpy as np
+import os, numpy as np
 from live.mathx import trs, rx, ry, rz, f32, hexrgb
 from live.scene.materials import ID
 
@@ -71,6 +71,13 @@ class Performers:
         s.pos = np.zeros((P, 3), f32); s.yaw = np.zeros(P, f32); s.ang = E(P); s.prev_pos = None; s.walk_ph = np.zeros(P, f32)
         s.color = s.show.member_rgb; s.offs = np.linspace(-0.012, 0.012, P)[np.random.default_rng(3).permutation(P)]
         s.hair = np.clip(s.color * 0.55 + 0.02, 0, 1) ** 1.0; s.hair[3] = hexrgb('#2a1c40')   # mixed: colored + one dark-purple
+        s.models = {}   # member index -> ([(mesh, mat)], fit matrix): a glTF replaces the procedural figure (static pose for now)
+        for i, m in enumerate(s.show.members):
+            f = m.get('model') and os.path.join(os.path.dirname(__file__), '..', 'data', m['model'])
+            if f and os.path.exists(f):
+                from live.scene.props import load_model, fit
+                parts, lo, hi = load_model(r, f, key=f'member{i}'); s.models[i] = (parts, fit(lo, hi, m.get('height', 1.58)))
+            elif f: print('[performers] missing model', m['model'])
         s.build_parts()
         s.fixtures = next((m for m in world.modules if hasattr(m, 'targets_follow')), None)
         s.formations = s.show.formations
@@ -172,7 +179,7 @@ class Performers:
 
     def build_parts(s):
         "flatten (performer x part) into arrays once -> per frame it's one batched matmul, no python loop over parts"
-        rows = [(p, part) for p in range(s.P) for part in PARTS + HAIRSTYLE[p % len(HAIRSTYLE)]]
+        rows = [(p, part) for p in range(s.P) if p not in s.models for part in PARTS + HAIRSTYLE[p % len(HAIRSTYLE)]]
         s.part_perf = np.array([p for p, _ in rows]); s.part_bone = np.array([pt[1] for _, pt in rows])
         s.part_local = np.stack([trs([pt[2]], rz([pt[6][2]]) @ rx([pt[6][0]]), [pt[3]])[0] for _, pt in rows])
         white, boots = np.array([0.9, 0.9, 0.92], f32), np.array([0.95, 0.95, 0.97], f32)
@@ -185,4 +192,8 @@ class Performers:
 
     def opaque(s, r):
         M = s.world_bones[s.part_perf, s.part_bone] @ s.part_local   # (parts,4,4) in one go
-        r.draw_dynamic([(mesh, M[idx], mat, s.part_tint[idx]) for (mesh, mat), idx in s.part_groups.items()])
+        groups = [(mesh, M[idx], mat, s.part_tint[idx]) for (mesh, mat), idx in s.part_groups.items()]
+        for i, (parts, F) in s.models.items():   # glTF members ride the root (blocking + facing + bounce)
+            R = trs(s.pos[i:i + 1] + (ry(s.yaw[i:i + 1]) @ s.root_off[i:i + 1, :, None])[:, :, 0], ry(s.yaw[i:i + 1]))[0] @ F
+            groups += [(mesh, R[None], mat, None) for mesh, mat in parts]
+        r.draw_dynamic(groups)

@@ -15,6 +15,9 @@ class World:
         s.modules = list(modules)
         s._spill = (np.zeros((4, 4), np.float32), np.zeros((4, 4), np.float32))
         print(f'[venue] instances {s.static.count}  draws(MDI cmds) {s.static.n}  audience spots {len(s.venue.seats)}')
+    def finalize(s):
+        "after module init: modules may have registered materials (glTF) -> rebuild the material SSBO"
+        s.materials = materials.build()
     def each(s, name, *a):
         for m in s.modules:
             f = getattr(m, name, None)
