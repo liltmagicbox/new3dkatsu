@@ -17,10 +17,38 @@ v'  = Σ_k w_k · J[joint_k] @ v        # numpy einsum, 정점 전체를 한 번
 ```
 이게 그대로 GPU 스키닝 셰이더의 식이다 — 다음 단계는 `jointWorld`를 애니메이션으로 바꾸고 J를 SSBO로 올리는 것.
 
+## GPU 스키닝 (M11) — `render/skinned.py`, `shaders/skin.vert`
+- 스킨 메시는 별도 메시 풀(정점 56B: 위치·법선·UV + **관절 4개(u16) + 가중치 4개**)에 바인드 공간 그대로 올린다.
+- 매 프레임 CPU는 **팔레트**만 만든다: `place @ jointWorld @ inverseBind` (관절 수 × 4×4). 링 버퍼 → SSBO(binding 11).
+- 정점 셰이더: `S = Σ w_k · pal[base + j_k]`, `world = S · v`. 인스턴스의 `info.y`가 그 모델의 팔레트 시작 위치.
+- 모델 하나에 스킨이 여러 개(Seed-san 5개)면 관절 인덱스를 미리 이어붙여 팔레트 하나로 만든다.
+- 그림자 패스는 같은 셰이더를 `#define DEPTH_ONLY`로 컴파일한 변형.
+
+## 리타깃 (M11) — `scene/retarget.py`
+우리 댄스는 13본 오일러 각. 대상 리그(VRM, Mixamo, 자작)는 뼈 축 규칙이 제각각이라 **월드 공간 델타**로 옮긴다:
+```
+D_k = R_ours_k(지금) · R_ours_k(T포즈)ᵀ            # 우리 뼈가 T포즈에서 얼마나 돌았나 (월드)
+R_target_world = D_k · R_target_rest_world          # VRM/Mixamo의 rest = T포즈
+```
+매핑 안 된 노드(어깨, 손, 손가락, 머리카락)는 부모를 따라간다. 엉덩이 위치는 우리 루트 오프셋(바운스, 스웨이)을 모델 스케일로 나눠 더한다.
+
+## VRM 노드 컨스트레인트 (VRMC_node_constraint)
+VRM 모델은 소매·비틀림 보조뼈를 **컨스트레인트**로 움직인다(pixiv 샘플: aim/roll, Seed-san: rotation 복사). 구현 안 하면 소매가 T포즈에 남는다.
+- rotation: `dst = dstRest · slerp(I, srcRest⁻¹·src, w)`
+- roll: 위 델타에서 축 둘레 비틀림(twist)만 남김 (쿼터니언의 축 성분만 투영)
+- aim: rest의 aim 축이 소스 월드 위치를 향하게 (from-to 회전)
+- 평가 순서: 위상 정렬 시 **부모뿐 아니라 소스도 먼저** 방문 (`gltf._skeleton`).
+
+## 자작 모델 (idolgen.py)
+"직접 만들기": 타원 링을 경로 따라 이어붙인(loft) 몸통/팔다리 + 플리츠 스커트 + 애니 얼굴 + 헤어 5종.
+스킨 가중치는 경로를 따라 키프레임으로 주고 보간 → 팔꿈치·무릎·허리가 부드럽게 굽는다. 스커트 아래쪽은 허벅지와 가중치를 나눠 다리를 따라간다.
+결과는 **진짜 스킨드 GLB + VRM식 humanBones 맵** → 외부 VRM과 완전히 같은 경로로 로드된다 (Blender로 열어볼 수 있음).
+
 ## 지금 할 수 있는 것
 - `data/props.json`에 glb 배치 (높이 맞춤, yaw).
-- 멤버에 `"model"` → 그 멤버가 glTF로 교체, 동선/방향/점프를 따라감 (팔다리 애니메이션은 아직).
-- 텍스처는 아직 셰이딩에 안 쓰고, **평균색을 base color에** 곱한다 (재질 기반 방향 유지).
+- 멤버에 `"model": "gen"` (자작 아이돌) 또는 `"assets/xxx.vrm"` → 휴머노이드면 댄스가 리타깃되어 GPU 스키닝으로 춤춘다. 아니면 정지 포즈로 동선만.
+- props에 `"anim": 0` → glTF 애니메이션 재생 (CesiumMan 걷기).
+- 텍스처: 에셋 텍스처는 **텍스처 배열 하나**(sRGB, 밉맵)에 넣고 재질이 레이어 번호만 든다 → 드로우마다 바인드 없음. 절차 재질은 여전히 텍스처 없이.
 - `write_glb()`: 절차 메시를 GLB로 내보내 Blender에서 열 수 있다.
 
 ## 리소스를 나중에 줄 때 권장 형식
@@ -29,7 +57,7 @@ v'  = Σ_k w_k · J[joint_k] @ v        # numpy einsum, 정점 전체를 한 번
 - 공연장: venue json 숫자 조정, 또는 glb를 props로.
 
 ## 남은 로드맵 (제안)
-1. GPU 스키닝 + glTF 애니메이션 재생 → 리타깃(13본 ↔ VRM humanoid).
+1. 스프링 본(VRMC_springBone): 머리카락·스커트 2차 움직임. 자작 아이돌에도 머리카락 뼈 추가.
 2. 자동 노출(눈 적응): 휘도 mip + 1×1 적응 텍스처, GPU에서만.
 3. 텍스처: bindless 또는 텍스처 배열(AZDO 방식) + 노멀맵.
 4. 관객: 파동/콜 동작, LOD(먼 관객은 펜라이트만).

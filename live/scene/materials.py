@@ -34,10 +34,14 @@ TABLE = {
 }
 NAMES = list(TABLE); ID = {k: i for i, k in enumerate(NAMES)}
 
-def register(name, base, metal, rough, emis=(0, 0, 0), es=0.0, pattern=0):
-    "add a material at runtime (glTF assets). base/emis: hex string or linear rgb. -> id. call before World.finalize()"
+TEX = {}   # name -> (texture array layer, alpha cutoff)
+
+def register(name, base, metal, rough, emis=(0, 0, 0), es=0.0, pattern=0, tex=None, cutoff=0.0):
+    "add a material at runtime (glTF assets). base/emis: hex string or linear rgb. tex: TexArray layer. -> id. call before World.finalize()"
     if name not in ID: ID[name] = len(NAMES); NAMES.append(name)
-    TABLE[name] = (base, metal, rough, emis, es, pattern); return ID[name]
+    TABLE[name] = (base, metal, rough, emis, es, pattern)
+    if tex is not None: TEX[name] = (tex, cutoff)
+    return ID[name]
 
 def _rgb(c): return hexrgb(c) if isinstance(c, str) else np.asarray(c, np.float32)[:3]
 
@@ -47,4 +51,5 @@ def build():
         base, metal, rough, emis, es, pat = TABLE[k]
         m[i]['base'][:3], m[i]['emis'][:3], m[i]['emis'][3], m[i]['pbr'] = _rgb(base), _rgb(emis), es, (metal, rough, pat, 0)
         m[i]['base'][3] = 1
+        if k in TEX: m[i]['tex'][:2] = (TEX[k][0] + 1, TEX[k][1])
     return Buffer(m)

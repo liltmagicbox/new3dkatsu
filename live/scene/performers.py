@@ -71,13 +71,27 @@ class Performers:
         s.pos = np.zeros((P, 3), f32); s.yaw = np.zeros(P, f32); s.ang = E(P); s.prev_pos = None; s.walk_ph = np.zeros(P, f32)
         s.color = s.show.member_rgb; s.offs = np.linspace(-0.012, 0.012, P)[np.random.default_rng(3).permutation(P)]
         s.hair = np.clip(s.color * 0.55 + 0.02, 0, 1) ** 1.0; s.hair[3] = hexrgb('#2a1c40')   # mixed: colored + one dark-purple
-        s.models = {}   # member index -> ([(mesh, mat)], fit matrix): a glTF replaces the procedural figure (static pose for now)
+        s.models = {}    # member -> ([(mesh, mat)], fit): static glTF (no humanoid rig) riding the root
+        s.skinned = {}   # member -> (SkinnedModel, Retarget, fit): humanoid rig, dance retargeted every frame (GPU skinning)
         for i, m in enumerate(s.show.members):
-            f = m.get('model') and os.path.join(os.path.dirname(__file__), '..', 'data', m['model'])
-            if f and os.path.exists(f):
-                from live.scene.props import load_model, fit
-                parts, lo, hi = load_model(r, f, key=f'member{i}'); s.models[i] = (parts, fit(lo, hi, m.get('height', 1.58)))
-            elif f: print('[performers] missing model', m['model'])
+            spec = m.get('model')
+            if not spec: continue
+            if spec == 'gen' or spec.startswith('gen:'):
+                from live import idolgen; f = idolgen.ensure(i, m)
+            else: f = os.path.join(os.path.dirname(__file__), '..', 'data', spec)
+            if not os.path.exists(f): print('[performers] missing model', spec, '-> procedural figure'); continue
+            from live.gltf import Gltf
+            from live.render.skinned import SkinnedModel
+            from live.scene.retarget import Retarget
+            from live.scene.props import load_model, fit
+            g = Gltf(f)
+            if any('skin' in p for p in g.parts) and g.humanoid:
+                rt = Retarget(g, BONES)
+                if rt.ok:
+                    sm = SkinnedModel(r, g, f'member{i}', m.get('height', 1.58)); hp = rt.Wrest[rt.hips, :3, 3]
+                    F = np.eye(4, dtype=np.float32); F[:3, :3] = rt.F * sm.scale; F[:3, 3] = -(rt.F @ np.array([hp[0], sm.lo[1], hp[2]])) * sm.scale
+                    s.skinned[i] = (sm, rt, F); continue
+            parts, lo, hi = load_model(r, f, key=f'member{i}'); s.models[i] = (parts, fit(lo, hi, m.get('height', 1.58)))
         s.build_parts()
         s.fixtures = next((m for m in world.modules if hasattr(m, 'targets_follow')), None)
         s.formations = s.show.formations
@@ -179,7 +193,9 @@ class Performers:
 
     def build_parts(s):
         "flatten (performer x part) into arrays once -> per frame it's one batched matmul, no python loop over parts"
-        rows = [(p, part) for p in range(s.P) if p not in s.models for part in PARTS + HAIRSTYLE[p % len(HAIRSTYLE)]]
+        rows = [(p, part) for p in range(s.P) if p not in s.models and p not in s.skinned for part in PARTS + HAIRSTYLE[p % len(HAIRSTYLE)]]
+        s.part_groups = {}
+        if not rows: return   # every member is a glTF model
         s.part_perf = np.array([p for p, _ in rows]); s.part_bone = np.array([pt[1] for _, pt in rows])
         s.part_local = np.stack([trs([pt[2]], rz([pt[6][2]]) @ rx([pt[6][0]]), [pt[3]])[0] for _, pt in rows])
         white, boots = np.array([0.9, 0.9, 0.92], f32), np.array([0.95, 0.95, 0.97], f32)
@@ -191,9 +207,17 @@ class Performers:
         s.part_groups = {k: np.array(v) for k, v in s.part_groups.items()}
 
     def opaque(s, r):
-        M = s.world_bones[s.part_perf, s.part_bone] @ s.part_local   # (parts,4,4) in one go
-        groups = [(mesh, M[idx], mat, s.part_tint[idx]) for (mesh, mat), idx in s.part_groups.items()]
+        groups = []
+        if s.part_groups:
+            M = s.world_bones[s.part_perf, s.part_bone] @ s.part_local   # (parts,4,4) in one go
+            groups = [(mesh, M[idx], mat, s.part_tint[idx]) for (mesh, mat), idx in s.part_groups.items()]
         for i, (parts, F) in s.models.items():   # glTF members ride the root (blocking + facing + bounce)
             R = trs(s.pos[i:i + 1] + (ry(s.yaw[i:i + 1]) @ s.root_off[i:i + 1, :, None])[:, :, 0], ry(s.yaw[i:i + 1]))[0] @ F
             groups += [(mesh, R[None], mat, None) for mesh, mat in parts]
-        r.draw_dynamic(groups)
+        if groups: r.draw_dynamic(groups)
+        items = []
+        for i, (sm, rt, F) in s.skinned.items():   # retarget the dance onto the rig, palette -> GPU skinning
+            W = rt.solve(s.ang[i:i + 1], s.root_off[i:i + 1], sm.scale)
+            place = trs(s.pos[i:i + 1], ry(s.yaw[i:i + 1]))[0] @ F
+            items.append((sm, sm.palettes(W, place[None])[0], None))
+        if items: r.draw_skinned(items)

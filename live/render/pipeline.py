@@ -24,11 +24,15 @@ class Renderer:
         glClipControl(GL_LOWER_LEFT, GL_ZERO_TO_ONE)   # reverse-Z with full float precision
         s.pool = MeshPool()
         for k, f in UNIT.items(): s.pool.add(k, f())
-        s.extra_meshes = []   # scene modules may add meshes before build()
+        s.skin_pool = MeshPool(skinned=True)   # skinned glTF primitives (render/skinned.py)
+        from live.render.textures import TexArray
+        try: import PIL; s.textures = TexArray()   # asset textures (optional: Pillow)
+        except ImportError: s.textures = None
         s.ring = Ring(24 << 20)
         s.prog = {'mesh': Program('mesh.vert', 'mesh.frag'), 'down': Program('fullscreen.vert', 'bloom_down.frag'),
                   'up': Program('fullscreen.vert', 'bloom_up.frag'), 'tone': Program('fullscreen.vert', 'tonemap.frag'),
-                  'ssr': Program('fullscreen.vert', 'ssr.frag'), 'shadow': Program('shadow.vert', 'shadow.frag'), 'add': Program('fullscreen.vert', 'add_tex.frag')}
+                  'ssr': Program('fullscreen.vert', 'ssr.frag'), 'shadow': Program('shadow.vert', 'shadow.frag'),
+                  'skin': Program('skin.vert', 'mesh.frag'), 'shadow_skin': Program('skin.vert', 'shadow.frag', defines={'DEPTH_ONLY': 1}), 'add': Program('fullscreen.vert', 'add_tex.frag')}
         s.resize(w, h)
         s.exposure, s.bloom_mix, s.bloom_threshold = 1.0, 0.06, 0.0
         s.haze = [1.0, 0.55, 1.0]   # density, anisotropy g, ambient scatter strength
@@ -36,7 +40,9 @@ class Renderer:
 
     def build(s):
         "after all meshes are added"
-        s.pool.build(); return s
+        s.pool.build(); s.skin_pool.build()
+        if s.textures is not None: s.textures.build()
+        return s
 
     def resize(s, w, h):
         s.w, s.h = w, h
@@ -65,6 +71,7 @@ class Renderer:
         s.lights_arr, s.amb, s.spill = lights, scene.ambient(), scene.spill()
         o, n = s.ring.push(lights); s.ring.buf.ssbo(B_LIGHT, o, n)
         scene.materials.ssbo(B_MAT)
+        if s.textures is not None: s.textures.bind(8)
         s.view = 'main'; s.frame_range = s.ring.push(s.frame_data(cam, t, beat, lights[:s.nlights], s.amb, s.spill)); s.ring.buf.ubo(B_FRAME, *s.frame_range)
         scene.prepass(s)   # compute sims, offscreen views (IMAG) ...
         s.view = 'main'; s.ring.buf.ubo(B_FRAME, *s.frame_range)
@@ -121,6 +128,9 @@ class Renderer:
         px = np.zeros((s.h, s.w, 4), np.uint8); glGetTextureImage(s.ldr.id, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.nbytes, px)
         return px[::-1, :, :3].copy()
 
+    def draw_skinned(s, items):
+        from live.render.skinned import draw_skinned
+        draw_skinned(s, items)
     def draw_static(s, batch): (s.depth_only or s.prog['mesh']).use(); batch.draw()
     def draw_dynamic(s, groups):
         from live.render.batch import draw_dynamic

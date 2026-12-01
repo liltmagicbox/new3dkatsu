@@ -39,7 +39,8 @@
 | M7 | ✅ | `docs/shots/m7_confetti_front.png`, `m7_confetti_lasers.png` |
 | M8 | ✅ | 좌석 9개, 시선/줌, SSR, 좌석별 노출, 팔로우 스팟 그림자. 남은 것: 자동노출 |
 | M9 | ✅ | 좌석별 음량/밸런스 차이 측정 (learn/04) |
-| M10 | ✅ (정적) | glTF 리더/라이터, props, 멤버 모델 교체. 남은 것: GPU 스키닝·애니메이션 |
+| M10 | ✅ | glTF 리더/라이터, props, 멤버 모델 교체 |
+| M11 | ✅ | GPU 스키닝, glTF 애니메이션, 댄스 리타깃(VRM/자작), VRM 컨스트레인트, 텍스처 배열, 자작 스킨 아이돌 (`docs/shots/m11_*`) |
 
 ---
 

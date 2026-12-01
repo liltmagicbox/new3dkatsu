@@ -3,7 +3,7 @@ name = "live"
 version = "0.1.0"
 description = "idol live stage simulator - audience view first. PyOpenGL 4.5 + numpy + OpenAL"
 requires-python = ">=3.10"
-dependencies = ["numpy>=1.26", "PyOpenGL>=3.1.7", "glfw>=2.6", "PyOpenAL>=0.7.11a1"]
+dependencies = ["numpy>=1.26", "PyOpenGL>=3.1.7", "glfw>=2.6", "PyOpenAL>=0.7.11a1", "pillow>=10"]
 
 [project.scripts]
 live = "live.app:main"

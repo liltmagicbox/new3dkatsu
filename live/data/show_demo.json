@@ -3,11 +3,11 @@
   "title": "Starlight Prism (demo)",
   "song": {"file": "demo_song.wav", "bpm": 128, "offset": 0.0, "bars": 86, "key": 2},
   "members": [
-    {"name": "Sakura", "color": "#ff4f9a"},
-    {"name": "Aoi",    "color": "#3d7bff"},
-    {"name": "Hikari", "color": "#ffd23d"},
-    {"name": "Sumire", "color": "#b04dff"},
-    {"name": "Midori", "color": "#33e07a"}
+    {"name": "Sakura", "color": "#ff4f9a", "model": "gen"},
+    {"name": "Aoi",    "color": "#3d7bff", "model": "gen"},
+    {"name": "Hikari", "color": "#ffd23d", "model": "gen"},
+    {"name": "Sumire", "color": "#b04dff", "model": "gen"},
+    {"name": "Midori", "color": "#33e07a", "model": "gen"}
   ],
   "sections": [
     {"bar": 0,  "name": "intro",     "energy": 0.30, "ramp": true},

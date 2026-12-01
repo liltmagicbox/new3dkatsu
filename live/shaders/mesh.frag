@@ -1,6 +1,7 @@
 #include "common.glsl"
 #include "pbr.glsl"
 in vec3 v_pos; in vec3 v_nrm; in vec2 v_uv; in vec3 v_lpos; flat in uint v_inst;
+layout(binding = 8) uniform sampler2DArray albedo_tex;   // all asset textures in one array (render/textures.py)
 layout(location = 0) out vec4 o_col; layout(location = 1) out vec4 o_surf;
 
 // procedural surface detail by material pattern id. keeps "material based" without textures for now.
@@ -20,7 +21,8 @@ void pattern(int id, float prm, vec3 p, inout vec3 albedo, inout float rough, in
 void main() {
     Inst I = inst[v_inst]; Mat m = mats[I.info.x];
     vec3 n = normalize(v_nrm); vec3 v = normalize(cam.xyz - v_pos); if (!gl_FrontFacing) n = -n;
-    vec3 albedo = m.base.rgb * I.tint.rgb; float rough = m.pbr.y; vec3 emis = m.emis.rgb * m.emis.a * I.tint.rgb * I.tint.a;
+    vec3 albedo = m.base.rgb * I.tint.rgb; float rough = m.pbr.y;
+    if (m.tex.x > 0.5) { vec4 t = texture(albedo_tex, vec3(v_uv, m.tex.x - 1.)); if (t.a < m.tex.y) discard; albedo *= t.rgb; } vec3 emis = m.emis.rgb * m.emis.a * I.tint.rgb * I.tint.a;
     pattern(int(m.pbr.z), m.pbr.w, v_pos, albedo, rough, n, emis);
     vec3 c = shade(v_pos, n, v, albedo, m.pbr.x, rough) + emis;
     float dist = length(cam.xyz - v_pos); float T = exp(-haze.x * 0.007 * dist);   // haze extinction (weak) + in-scatter glow

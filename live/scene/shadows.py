@@ -30,7 +30,7 @@ class Shadows:
             pos = fx.pivot[fi] + fx.dir[fi] * 0.3; up = (0, 1, 0) if abs(fx.dir[fi][1]) < 0.95 else (1, 0, 0)
             VP = perspective(np.degrees(fx.half_out[fi] * 2.6), 1.0, 0.5) @ look_at(pos, pos + fx.dir[fi], up); s.vps[i] = gpu_mat(VP[None])[0]
             glBindFramebuffer(GL_FRAMEBUFFER, s.fbos[i]); glViewport(0, 0, SIZE, SIZE); glClearDepth(0.0); glClear(GL_DEPTH_BUFFER_BIT)
-            prog.set('u_vp', VP)
+            prog.set('u_vp', VP); r.prog['shadow_skin'].set('u_vp', VP)
             for m in s.casters: m.opaque(r)
         glCullFace(GL_BACK); r.depth_only = None
         u = np.zeros(1, [('vp', '<f4', (4, 4, 4)), ('texel', '<f4', 4)]); u['vp'] = s.vps; u['texel'] = (1 / SIZE, 0, 0, 0)

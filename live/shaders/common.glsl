@@ -12,7 +12,7 @@ layout(std140, binding = 0) uniform Frame {
     vec4 spill_col[4];
 };
 struct Inst { mat4 M; vec4 tint; uvec4 info; };          // info.x material
-struct Mat { vec4 base; vec4 emis; vec4 pbr; };          // pbr: metallic roughness pattern param
+struct Mat { vec4 base; vec4 emis; vec4 pbr; vec4 tex; };   // pbr: metallic roughness pattern param | tex: layer+1, alpha cutoff
 struct Light { vec4 pos; vec4 dir; vec4 col; vec4 cone; }; // pos.w range, dir.w type(0 point 1 spot), col.w beam mult, cone: cos_out cos_in radius gobo
 layout(std430, binding = 1) readonly buffer Insts { Inst inst[]; };
 layout(std430, binding = 2) readonly buffer Mats { Mat mats[]; };

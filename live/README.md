@@ -54,7 +54,10 @@ show/show.py        큐시트 -> at(t) (섹션, 에너지, 큐)
 show/synth.py       데모곡 합성 (구조는 큐시트에서 읽음)
 audio/scene.py      OpenAL: PA 좌우 음원, 관객 이벤트, EFX 리버브
 audio/crowd_synth.py  함성/박수/콜 합성
-gltf.py             glTF 2.0 리더, GLB 라이터
+gltf.py             glTF 2.0 리더(스켈레톤, 애니메이션, 휴머노이드, 컨스트레인트), GLB 라이터(스킨 포함)
+idolgen.py          자작 아이돌 생성기 -> 스킨드 GLB
+render/skinned.py   GPU 스키닝 (팔레트 SSBO + MDI), render/textures.py 텍스처 배열
+scene/retarget.py   댄스 -> 휴머노이드 리타깃 + VRM 노드 컨스트레인트
 shaders/            *.glsl (common.glsl의 구조체 == render/structs.py의 dtype)
 data/               venue_arena.json, show_demo.json, props.json
 ```
@@ -77,7 +80,8 @@ data/               venue_arena.json, show_demo.json, props.json
 | `sparks` `strobe_on_bar` `blinder` | true/false |
 | `dance` | `pose` `sway` `step` `clap` `wave` `point` `heart` `jump` `spin` `chorus` (생략 시 섹션 기본값) |
 
-멤버에 `"model": "assets/xxx.glb"`를 주면 그 멤버가 glTF 모델로 바뀐다 (지금은 정지 포즈로 동선만 따라감).
+멤버의 `"model"`: `"gen"` = 자작 스킨 아이돌(`idolgen.py`, 처음 실행 때 GLB 생성), `"assets/xxx.vrm|glb"` = 외부 모델.
+휴머노이드 리그면 댄스가 리타깃되어 춤춘다. 외부 VRM 테스트: `python -m live.tools.fetch_samples` 후 `uv run live --show vrm`.
 
 ## 코드 스타일
 

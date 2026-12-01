@@ -130,6 +130,7 @@ class Fbo:
 
 # ---------------------------------------------------------------- meshes: one pool, multi-draw-indirect
 VERT = np.dtype([('p', '<f4', 3), ('n', '<f4', 3), ('uv', '<f4', 2)])   # 32 bytes
+SKVERT = np.dtype([('p', '<f4', 3), ('n', '<f4', 3), ('uv', '<f4', 2), ('j', '<u2', 4), ('w', '<f4', 4)])   # 56 bytes: + 4 joints, 4 weights
 CMD = np.dtype([('count', '<u4'), ('inst', '<u4'), ('first', '<u4'), ('base', '<i4'), ('binst', '<u4')])  # DrawElementsIndirectCommand
 MAX_INST = 1 << 20
 
@@ -137,17 +138,20 @@ class MeshPool:
     """all meshes live in ONE vbo + ONE ebo. a mesh is just (first_index, count, base_vertex).
     attr 7 = instance index: buffer [0,1,2..] with divisor 1. MDI's baseInstance offsets it,
     so the vertex shader gets a global instance id without gl_DrawID / GL 4.6."""
-    def __init__(s): s.parts, s.meshes, s.nv, s.ni = [], {}, 0, 0
-    def add(s, name, mesh):
-        p, n, uv, idx = mesh; v = np.zeros(len(p), VERT); v['p'], v['n'], v['uv'] = p, n, uv
+    def __init__(s, skinned=False): s.parts, s.meshes, s.nv, s.ni, s.fmt = [], {}, 0, 0, SKVERT if skinned else VERT
+    def add(s, name, mesh, joints=None, weights=None):
+        p, n, uv, idx = mesh; v = np.zeros(len(p), s.fmt); v['p'], v['n'], v['uv'] = p, n, uv
+        if joints is not None: v['j'], v['w'] = joints, weights
         s.meshes[name] = (s.ni, len(idx), s.nv); s.parts.append((v, idx.astype(np.uint32))); s.nv += len(v); s.ni += len(idx); return name
     def build(s):
+        if not s.parts: s.vao = None; return s
         vb = Buffer(np.concatenate([p[0] for p in s.parts]), dynamic=False); eb = Buffer(np.concatenate([p[1] for p in s.parts]), dynamic=False)
         ib = Buffer(np.arange(MAX_INST, dtype=np.uint32), dynamic=False)
         s.vao = vao = _new(glCreateVertexArrays); s.bufs = (vb, eb, ib)
-        glVertexArrayVertexBuffer(vao, 0, vb.id, 0, VERT.itemsize); glVertexArrayElementBuffer(vao, eb.id)
-        for loc, off, n in ((0, 0, 3), (1, 12, 3), (2, 24, 2)):
+        glVertexArrayVertexBuffer(vao, 0, vb.id, 0, s.fmt.itemsize); glVertexArrayElementBuffer(vao, eb.id)
+        for loc, off, n in ((0, 0, 3), (1, 12, 3), (2, 24, 2)) + (((4, 40, 4),) if s.fmt is SKVERT else ()):
             glEnableVertexArrayAttrib(vao, loc); glVertexArrayAttribFormat(vao, loc, n, GL_FLOAT, GL_FALSE, off); glVertexArrayAttribBinding(vao, loc, 0)
+        if s.fmt is SKVERT: glEnableVertexArrayAttrib(vao, 3); glVertexArrayAttribIFormat(vao, 3, 4, GL_UNSIGNED_SHORT, 32); glVertexArrayAttribBinding(vao, 3, 0)
         glVertexArrayVertexBuffer(vao, 1, ib.id, 0, 4); glVertexArrayBindingDivisor(vao, 1, 1)
         glEnableVertexArrayAttrib(vao, 7); glVertexArrayAttribIFormat(vao, 7, 1, GL_UNSIGNED_INT, 0); glVertexArrayAttribBinding(vao, 7, 1)
         return s

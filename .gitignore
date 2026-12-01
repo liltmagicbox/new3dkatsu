@@ -4,3 +4,4 @@ __pycache__/
 live/data/*.wav
 /out/
 live/data/assets/
+live/data/models/
