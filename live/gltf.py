@@ -59,7 +59,7 @@ class Gltf:
                     if 'inverseBindMatrices' in sk else np.tile(np.eye(4, dtype=np.float32), (len(sk['joints']), 1, 1))} for sk in s.j.get('skins', [])]
         s.parts = s._parts()
         s.anims = [s._anim(a) for a in s.j.get('animations', [])]; s.animations = [a['name'] for a in s.anims]
-        s.humanoid, s.facing = s._humanoid()
+        s.humanoid, s.facing = s._humanoid(); s._springs()
 
     # ---------------------------------------------------------------- raw data
     def _buffer(s, b):
@@ -210,6 +210,20 @@ class Gltf:
             {'translation': T, 'rotation': R, 'scale': S}[path][node] = v
         return T, R, S
 
+    # ---------------------------------------------------------------- VRMC_springBone (hair / skirt secondary motion)
+    def _springs(s):
+        sp = s.j.get('extensions', {}).get('VRMC_springBone', {})
+        s.colliders = []   # (node, offset, radius, tail offset or None)
+        for c in sp.get('colliders', []):
+            sh = c['shape']; k = 'sphere' if 'sphere' in sh else 'capsule'; d = sh[k]
+            s.colliders.append((c['node'], np.array(d.get('offset', [0, 0, 0]), np.float32), float(d.get('radius', 0)), np.array(d['tail'], np.float32) if k == 'capsule' else None))
+        groups = [g.get('colliders', []) for g in sp.get('colliderGroups', [])]
+        s.springs = []
+        for spr in sp.get('springs', []):
+            js = [{'node': j['node'], 'stiffness': float(j.get('stiffness', 1.0)), 'gravity': float(j.get('gravityPower', 0.0)),
+                   'gdir': np.array(j.get('gravityDir', [0, -1, 0]), np.float32), 'drag': float(j.get('dragForce', 0.5)), 'hit': float(j.get('hitRadius', 0.0))} for j in spr['joints']]
+            s.springs.append({'name': spr.get('name', ''), 'joints': js, 'colliders': sorted({c for g in spr.get('colliderGroups', []) for c in groups[g]})})
+
     # ---------------------------------------------------------------- humanoid
     def _humanoid(s):
         ext = s.j.get('extensions', {})
@@ -228,7 +242,7 @@ def _normals(p, idx):
     return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
 
 # ---------------------------------------------------------------- writer
-def write_glb(path, meshes, skeleton=None, humanoid=None, animations=None, meta=None):
+def write_glb(path, meshes, skeleton=None, humanoid=None, animations=None, meta=None, springs=None):
     """meshes: [(name, pos, nrm, uv, idx, rgba, metal, rough)] or dicts with joints/weights for skinned meshes.
     skeleton: {'names': [...], 'parent': [...], 't': (N,3), 'r': (N,4)} -> nodes + one skin over all of them (ibm from the rest pose).
     humanoid: {'hips': node, ...} -> written as a VRMC_vrm-style humanBones map (enough for this project's loader).
@@ -268,6 +282,7 @@ def write_glb(path, meshes, skeleton=None, humanoid=None, animations=None, meta=
         j['extensionsUsed'] = ['VRMC_vrm']
         j['extensions'] = {'VRMC_vrm': {'specVersion': '1.0', 'meta': meta or {'name': 'live idol', 'authors': ['live.idolgen'], 'licenseUrl': 'https://creativecommons.org/publicdomain/zero/1.0/'},
                                         'humanoid': {'humanBones': {k: {'node': int(v)} for k, v in humanoid.items()}}}}
+    if springs: j.setdefault('extensionsUsed', []).append('VRMC_springBone'); j.setdefault('extensions', {})['VRMC_springBone'] = springs
     if animations:
         j['animations'] = []
         for an in animations:

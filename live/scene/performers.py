@@ -72,6 +72,7 @@ class Performers:
         s.color = s.show.member_rgb; s.offs = np.linspace(-0.012, 0.012, P)[np.random.default_rng(3).permutation(P)]
         s.hair = np.clip(s.color * 0.55 + 0.02, 0, 1) ** 1.0; s.hair[3] = hexrgb('#2a1c40')   # mixed: colored + one dark-purple
         s.models = {}    # member -> ([(mesh, mat)], fit): static glTF (no humanoid rig) riding the root
+        s.skin_items = []
         s.skinned = {}   # member -> (SkinnedModel, Retarget, fit): humanoid rig, dance retargeted every frame (GPU skinning)
         for i, m in enumerate(s.show.members):
             spec = m.get('model')
@@ -90,7 +91,8 @@ class Performers:
                 if rt.ok:
                     sm = SkinnedModel(r, g, f'member{i}', m.get('height', 1.58)); hp = rt.Wrest[rt.hips, :3, 3]
                     F = np.eye(4, dtype=np.float32); F[:3, :3] = rt.F * sm.scale; F[:3, 3] = -(rt.F @ np.array([hp[0], sm.lo[1], hp[2]])) * sm.scale
-                    s.skinned[i] = (sm, rt, F); continue
+                    from live.scene.springs import Springs
+                    s.skinned[i] = (sm, rt, F, Springs(g, rt.Lrest, rt.Rrest_local)); continue
             parts, lo, hi = load_model(r, f, key=f'member{i}'); s.models[i] = (parts, fit(lo, hi, m.get('height', 1.58)))
         s.build_parts()
         s.fixtures = next((m for m in world.modules if hasattr(m, 'targets_follow')), None)
@@ -180,6 +182,7 @@ class Performers:
         dy = (face + yaw_add - s.yaw + np.pi) % (2 * np.pi) - np.pi; s.yaw += dy * (1 - np.exp(-dt * 5))
         s.root_off = off
         s.world_bones = s.fk()
+        s.solve_skinned(dt, jumped=dt > 0.5 or s.prev_pos is None)
         if s.fixtures is not None: s.fixtures.targets_follow = s.pos[[2, 0, 4]] if s.P >= 5 else s.pos
 
     def fk(s):
@@ -215,9 +218,15 @@ class Performers:
             R = trs(s.pos[i:i + 1] + (ry(s.yaw[i:i + 1]) @ s.root_off[i:i + 1, :, None])[:, :, 0], ry(s.yaw[i:i + 1]))[0] @ F
             groups += [(mesh, R[None], mat, None) for mesh, mat in parts]
         if groups: r.draw_dynamic(groups)
-        items = []
-        for i, (sm, rt, F) in s.skinned.items():   # retarget the dance onto the rig, palette -> GPU skinning
+        if s.skin_items: r.draw_skinned(s.skin_items)   # palettes were solved once in update(); every pass reuses them
+
+    def solve_skinned(s, dt, jumped):
+        "retarget + spring bones -> skinning palettes. once per frame (shadow/IMAG/main passes just draw)"
+        s.skin_items = []
+        for i, (sm, rt, F, sp) in s.skinned.items():
             W = rt.solve(s.ang[i:i + 1], s.root_off[i:i + 1], sm.scale)
             place = trs(s.pos[i:i + 1], ry(s.yaw[i:i + 1]))[0] @ F
-            items.append((sm, sm.palettes(W, place[None])[0], None))
-        if items: r.draw_skinned(items)
+            if sp.ok:   # physics runs in world space (so walking/spinning swings the hair), then back to model space
+                if jumped: sp.reset()
+                Wm = place[None, None] @ W; sp.step(Wm, dt); W = np.linalg.inv(place)[None, None] @ Wm
+            s.skin_items.append((sm, sm.palettes(W, place[None])[0], None))

@@ -45,11 +45,10 @@ class Props:
             M = trs([it.get('pos', [0, 0, 0])], ry([np.radians(it.get('yaw', 0))]))[0] @ fit(lo, hi, it.get('height'), it.get('scale', 1.0))
             groups += [(name, M[None], mid, None) for name, mid in parts]
         s.batch = StaticBatch(r.pool, groups) if groups else None
-    def update(s, ctx): s.t = ctx.t
+    def update(s, ctx):
+        s.items = []   # sample animations once per frame
+        for g, sm, ai, place, speed in s.animated:
+            T, R, S = g.sample(ai, ctx.t * speed); W = g.pose(T[None], R[None], S[None]); s.items.append((sm, sm.palettes(W, place[None])[0], None))
     def opaque(s, r):
         if s.batch: r.draw_static(s.batch)
-        items = []
-        for g, sm, ai, place, speed in s.animated:
-            T, R, S = g.sample(ai, getattr(s, 't', 0.0) * speed); W = g.pose(T[None], R[None], S[None])
-            items.append((sm, sm.palettes(W, place[None])[0], None))
-        if items: r.draw_skinned(items)
+        if getattr(s, 'items', None): r.draw_skinned(s.items)

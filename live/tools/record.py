@@ -35,11 +35,13 @@ def mix_audio(show, t0, t1, path, seat_eye):
 def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument('--start', type=float, default=37.5); ap.add_argument('--end', type=float, default=67.5)
     ap.add_argument('--cam', type=int, default=1); ap.add_argument('--size', default='960x540'); ap.add_argument('--fps', type=float, default=30)
+    ap.add_argument('--eye'); ap.add_argument('--target'); ap.add_argument('--fov', type=float)   # free camera 'x,y,z' (use --eye=... for negatives)
     ap.add_argument('--out', default='out/demo.mp4'); ap.add_argument('--crf', type=int, default=24); ap.add_argument('--show', default='demo')
     a = ap.parse_args(argv); W, H = (int(v) for v in a.size.split('x'))
     win = Window((W, H), visible=False, vsync=False)
     r, world, show, clock, _ = app.build((W, H), a.show, audio=False)
     cam = Camera(); app.set_cam(cam, world, a.cam - 1, r)
+    if a.eye: cam.look([float(v) for v in a.eye.split(',')], [float(v) for v in (a.target or '0,3,0').split(',')], a.fov)
     os.makedirs(os.path.dirname(a.out) or '.', exist_ok=True); tmp = tempfile.mkdtemp(); wav = os.path.join(tmp, 'mix.wav')
     mix_audio(show, a.start, a.end, wav, cam.eye); print('[record] audio mixed')
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(a.fps), '-i', '-', '-i', wav,
