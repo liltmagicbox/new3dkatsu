@@ -1,0 +1,8 @@
+# python / tools
+__pycache__/
+*.pyc
+.venv/
+/out/
+# generated on demand (song synth, idol models) and downloaded samples
+live/data/generated/
+live/data/assets/

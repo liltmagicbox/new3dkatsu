@@ -1,0 +1,8 @@
+{
+  "_doc": "the full idol concert: 86 bars, 5 generated idols, everything on. keys 1-9 = seats",
+  "title": "Starlight Prism - full show",
+  "venue": "arena",
+  "show": "demo",
+  "camera": 2,
+  "options": {"lasers": {"rig": ["front_truss", "stage_floor"]}}
+}

@@ -1,0 +1,8 @@
+{
+  "_doc": "same show, two members are downloaded VRM 1.0 models. run python -m live.tools.fetch_samples first",
+  "title": "Starlight Prism - VRM members",
+  "venue": "arena",
+  "show": "vrm",
+  "camera": 1,
+  "options": {"lasers": {"rig": ["front_truss", "stage_floor"]}}
+}

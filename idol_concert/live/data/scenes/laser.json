@@ -1,0 +1,13 @@
+{
+  "_doc": "laser overture: every laser group (truss, towers, ring, stage edge, balconies), strobes, flames, CO2. seats 1-3 are chosen for lasers",
+  "title": "OVERTURE - laser show",
+  "venue": "arena",
+  "show": "laser",
+  "camera": 1,
+  "cameras": [
+    {"name": "laser overview, 2F balcony front row", "eye": [0.0, 14.25, 83.9], "target": [0, 7.5, 10], "fov": 64, "exposure": 1.2},
+    {"name": "under the liquid sky, arena", "eye": [9.0, 1.76, 41.6], "target": [0, 9.0, 0], "fov": 80},
+    {"name": "stand 1F side, wide", "eye": [39.6, 5.6, 18.0], "target": [0, 7.0, 14], "fov": 72}
+  ],
+  "options": {"lasers": {"rig": null}}
+}

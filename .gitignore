@@ -1,7 +1,4 @@
 *.pyc
 __pycache__/
 .venv/
-live/data/*.wav
 /out/
-live/data/assets/
-live/data/models/
